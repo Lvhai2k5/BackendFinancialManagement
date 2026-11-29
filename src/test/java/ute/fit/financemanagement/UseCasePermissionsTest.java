@@ -124,6 +124,6 @@ class UseCasePermissionsTest {
 
     private TransactionRequests.Create offlineRequest(UUID key) {
         return new TransactionRequests.Create(3L, "Ăn sáng", BigDecimal.ONE,
-                TransactionType.EXPENSE, key, null, 2L);
+                TransactionType.EXPENSE, key, null, 2L, null);
     }
 }

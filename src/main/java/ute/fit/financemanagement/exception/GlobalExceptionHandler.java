@@ -58,6 +58,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này", req);
     }
 
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(
+            MaxUploadSizeExceededException e, HttpServletRequest req) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Ảnh hóa đơn không được vượt quá 5 MiB.", req);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleOther(Exception e, HttpServletRequest req) {
         log.error("Lỗi không lường trước tại {}", req.getRequestURI(), e);
