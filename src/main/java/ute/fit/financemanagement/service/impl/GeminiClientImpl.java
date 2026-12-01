@@ -58,7 +58,7 @@ public class GeminiClientImpl implements GeminiClient {
         return call(systemPrompt,
                 List.<Map<String, Object>>of(
                         Map.of("inlineData", Map.of("mimeType", mimeType, "data", base64Image)),
-                        Map.of("text", "Nhận diện đồ vật chính trong ảnh này.")),
+                        Map.of("text", "Hãy phân tích ảnh theo đúng chỉ dẫn và cấu trúc dữ liệu đã nêu.")),
                 jsonSchema);
     }
 
