@@ -95,7 +95,7 @@ class UseCasePermissionsTest {
         category.lockCategory();
         UUID key = UUID.randomUUID();
         Transaction previous = Transaction.builder().transactionId(4L).financialCategoryId(3L)
-                .content("Ăn sáng").amount(BigDecimal.ONE).transactionType(TransactionType.EXPENSE)
+                .content("Ăn sáng").rawData("Ăn sáng").amount(BigDecimal.ONE).transactionType(TransactionType.EXPENSE)
                 .transactionStatus(TransactionStatus.APPROVED).createdPersonId(2L).clientRequestId(key).build();
         when(categories.findFamilyId(3L)).thenReturn(Optional.of(1L));
         when(categories.findById(3L)).thenReturn(Optional.of(category));
@@ -103,6 +103,10 @@ class UseCasePermissionsTest {
         when(transactions.findByCreatedPersonIdAndClientRequestId(2L, key)).thenReturn(Optional.of(previous));
 
         assertEquals(4L, service.create(offlineRequest(key), 2L).transactionId());
+        var changedOcr = new TransactionRequests.Create(3L, "Ăn sáng", BigDecimal.ONE,
+                TransactionType.EXPENSE, key, null, 2L, "Nội dung OCR khác");
+        assertEquals(409, assertThrows(ApiException.class, () -> service.create(changedOcr, 2L))
+                .getStatus().value());
         verify(transactions, never()).save(any());
     }
 
