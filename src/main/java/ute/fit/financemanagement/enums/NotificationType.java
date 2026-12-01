@@ -1,0 +1,13 @@
+package ute.fit.financemanagement.enums;
+
+public enum NotificationType {
+    APPROVAL_REQUEST,
+    APPROVED_TRANSACTION,
+    REJECTED_TRANSACTION,
+    WARNING_THRESHOLD,
+    EMERGENCY_THRESHOLD,
+    LOCKED_CATEGORY,
+    UNLOCKED_CATEGORY,
+    ADDED_MEMBER,
+    REMOVED_MEMBER
+}
