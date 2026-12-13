@@ -23,6 +23,9 @@ import ute.fit.financemanagement.repository.AccountRepository;
 import ute.fit.financemanagement.entity.FinancialCategory;
 import ute.fit.financemanagement.entity.Membership;
 import ute.fit.financemanagement.entity.Person;
+import ute.fit.financemanagement.entity.Notification;
+import ute.fit.financemanagement.enums.NotificationType;
+import ute.fit.financemanagement.repository.NotificationRepository;
 import ute.fit.financemanagement.entity.Transaction;
 import ute.fit.financemanagement.enums.CategoryStatus;
 import ute.fit.financemanagement.enums.FamilyPermission;
@@ -47,6 +50,7 @@ public class FamilyServiceImpl implements FamilyService {
     private final TransactionRepository transactionRepository;
     private final PersonRepository personRepository;
     private final AccountRepository accountRepository;
+    private final NotificationRepository notificationRepository;
     private final FamilyAccess access;
 
     @Override
@@ -128,6 +132,7 @@ public class FamilyServiceImpl implements FamilyService {
         }
         family.addMember(personId, List.of(FamilyPermission.READ, FamilyPermission.WRITE));
         familyRepository.save(family);
+        notifyMembership(family, personId, personId, true);
         return detailOf(family, personId);
     }
 
@@ -142,6 +147,7 @@ public class FamilyServiceImpl implements FamilyService {
         }
         family.addMember(memberId, List.of(FamilyPermission.READ, FamilyPermission.WRITE));
         familyRepository.save(family);
+        notifyMembership(family, personId, memberId, true);
         return detailOf(family, personId);
     }
 
@@ -173,6 +179,7 @@ public class FamilyServiceImpl implements FamilyService {
         }
         family.removeMember(memberId);
         familyRepository.save(family);
+        notifyMembership(family, personId, memberId, false);
         return detailOf(family, personId);
     }
 
@@ -201,6 +208,22 @@ public class FamilyServiceImpl implements FamilyService {
         family.transferOwnership(personId, memberId);
         familyRepository.save(family);
         return detailOf(family, personId);
+    }
+
+    private void notifyMembership(Family family, Long actorId, Long memberId, boolean added) {
+        String name = personRepository.findById(memberId).map(Person::getName).orElse("Thành viên");
+        String action = added ? " đã tham gia gia đình " : " đã rời khỏi gia đình ";
+        Notification event = new Notification(added ? "Thành viên mới" : "Thay đổi thành viên",
+                name + action + family.getName() + ".",
+                added ? NotificationType.ADDED_MEMBER : NotificationType.REMOVED_MEMBER,
+                actorId, family.getFamilyId(), null, null, null);
+        family.getMemberships().stream().map(Membership::getPersonId)
+                .filter(id -> !id.equals(actorId)).forEach(event::addRecipient);
+        if (!memberId.equals(actorId) && event.getRecipients().stream()
+                .noneMatch(recipient -> recipient.getPersonId().equals(memberId))) {
+            event.addRecipient(memberId);
+        }
+        if (!event.getRecipients().isEmpty()) notificationRepository.save(event);
     }
 
     private Membership requireTarget(Family family, Long memberId) {

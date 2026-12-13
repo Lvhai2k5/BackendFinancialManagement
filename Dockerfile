@@ -9,6 +9,9 @@ RUN ./mvnw -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 1001 appuser
 COPY --from=build /workspace/target/*.jar app.jar
 USER appuser
