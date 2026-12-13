@@ -3,6 +3,7 @@ package ute.fit.financemanagement.dto.request;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -21,6 +22,7 @@ public final class TransactionRequests {
             @NotNull(message = "Thiếu loại giao dịch") TransactionType transactionType,
             UUID clientRequestId,
             LocalDateTime occurredAt,
-            Long expectedPersonId) {
+            Long expectedPersonId,
+            @Size(max = 20_000, message = "Dữ liệu OCR gốc quá dài") String rawData) {
     }
 }

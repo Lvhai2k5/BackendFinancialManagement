@@ -33,12 +33,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, message, req);
     }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(
-            MaxUploadSizeExceededException e, HttpServletRequest req) {
-        return build(HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh tối đa 5 MiB", req);
-    }
-
     /** Lỗi bất biến của entity (DDD): tham số sai → 400. */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(
@@ -56,6 +50,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleDenied(AccessDeniedException e, HttpServletRequest req) {
         return build(HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này", req);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(
+            MaxUploadSizeExceededException e, HttpServletRequest req) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Ảnh hóa đơn không được vượt quá 5 MiB.", req);
     }
 
     @ExceptionHandler(Exception.class)
