@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -24,8 +25,6 @@ import ute.fit.financemanagement.service.GeminiClient;
 public class GeminiClientImpl implements GeminiClient {
 
     private static final String BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
-    private static final String PARSE_FAILED = "Không phân tích được câu nói, vui lòng nhập thủ công.";
-
     private static final Logger log = LoggerFactory.getLogger(GeminiClientImpl.class);
     private static final int MAX_ATTEMPTS = 2;
 
@@ -33,18 +32,30 @@ public class GeminiClientImpl implements GeminiClient {
     private final String model;
     private final String thinkingLevel;
     private final RestClient restClient;
+    private final GroqFallbackClient fallback;
 
+    @Autowired
     public GeminiClientImpl(@Value("${app.gemini.api-key:}") String apiKey,
                             @Value("${app.gemini.model:gemini-3.5-flash}") String model,
                             @Value("${app.gemini.thinking-level:low}") String thinkingLevel,
-                            @Value("${app.gemini.timeout-seconds:20}") int timeoutSeconds) {
+                            @Value("${app.gemini.timeout-seconds:20}") int timeoutSeconds,
+                            GroqFallbackClient fallback) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = model;
         this.thinkingLevel = thinkingLevel == null ? "" : thinkingLevel.trim();
+        this.fallback = fallback;
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
         this.restClient = RestClient.builder().requestFactory(factory).build();
+    }
+
+    GeminiClientImpl(String apiKey, RestClient restClient, GroqFallbackClient fallback) {
+        this.apiKey = apiKey;
+        this.model = "test-model";
+        this.thinkingLevel = "";
+        this.restClient = restClient;
+        this.fallback = fallback;
     }
 
     @Override
@@ -64,6 +75,16 @@ public class GeminiClientImpl implements GeminiClient {
 
     private String call(String systemPrompt, List<Map<String, Object>> userParts,
                         Map<String, Object> jsonSchema) {
+        if (fallback.isConfigured()) {
+            try {
+                return fallback.generate(systemPrompt, userParts, jsonSchema);
+            } catch (ApiException e) {
+                log.warn("Groq kh?ng kh? d?ng, chuy?n sang Gemini");
+                if (apiKey.isEmpty()) {
+                    throw e;
+                }
+            }
+        }
         if (apiKey.isEmpty()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Tính năng nhận diện bằng AI chưa được cấu hình trên máy chủ.");
@@ -107,7 +128,8 @@ public class GeminiClientImpl implements GeminiClient {
                     throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
                             "Dịch vụ nhận diện đang quá tải, vui lòng thử lại sau ít phút.");
                 }
-                throw new ApiException(HttpStatus.BAD_GATEWAY, PARSE_FAILED);
+                throw new ApiException(HttpStatus.BAD_GATEWAY,
+                        "Dịch vụ nhận diện không xử lý được yêu cầu. Vui lòng thử lại sau hoặc nhập thủ công.");
             } catch (RestClientException e) {
                 log.warn("Gemini {} không kết nối được: {}", model, e.getMessage());
                 throw new ApiException(HttpStatus.BAD_GATEWAY,
@@ -124,20 +146,24 @@ public class GeminiClientImpl implements GeminiClient {
         return oneLine.length() > 300 ? oneLine.substring(0, 300) + "..." : oneLine;
     }
 
-    /** candidates[0].content.parts[0].text — thiếu/rỗng thì coi như model không trả được kết quả. */
+    /** Bỏ qua phần suy luận và tìm phần văn bản kết quả của model. */
     @SuppressWarnings("unchecked")
     private static String extractText(Map<String, Object> response) {
         try {
             List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
             Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
             List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
-            Object text = parts.get(0).get("text");
-            if (text instanceof String s && !s.isBlank()) {
-                return s;
+            for (Map<String, Object> part : parts) {
+                Object text = part.get("text");
+                if (!Boolean.TRUE.equals(part.get("thought")) && text instanceof String s && !s.isBlank()) {
+                    return s;
+                }
             }
         } catch (RuntimeException ignored) {
-            // rơi xuống lỗi chung bên dưới
+            // Model không trả về kết quả có thể sử dụng.
         }
-        throw new ApiException(HttpStatus.BAD_GATEWAY, PARSE_FAILED);
+        log.warn("Gemini không trả về nội dung kết quả");
+        throw new ApiException(HttpStatus.BAD_GATEWAY,
+                "Chưa nhận được kết quả phân tích. Vui lòng thử lại hoặc nhập thủ công.");
     }
 }

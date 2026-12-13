@@ -18,7 +18,8 @@ class ReceiptOcrServiceImplTest {
     private final FamilyAccess access = mock(FamilyAccess.class);
     private final ReceiptOcrEngine engine = mock(ReceiptOcrEngine.class);
     private final FinancialCategoryRepository categories = mock(FinancialCategoryRepository.class);
-    private final ReceiptOcrServiceImpl service = new ReceiptOcrServiceImpl(access, engine, categories);
+    private final ReceiptAnalysisClient ai = mock(ReceiptAnalysisClient.class);
+    private final ReceiptOcrServiceImpl service = new ReceiptOcrServiceImpl(access, engine, categories, ai);
     private final Family family = Family.create("Tổ ấm", 1L);
 
     @Test
@@ -38,6 +39,42 @@ class ReceiptOcrServiceImplTest {
         assertNull(result.financialCategoryId());
         assertTrue(result.rawData().contains("Tiền thanh toán"));
         verify(engine).recognize(any());
+    }
+
+    @Test
+    void usesAiOnOcrTextAndValidatesItsSuggestions() {
+        when(access.requireFamily(1L)).thenReturn(family);
+        when(access.requireMember(family, 1L)).thenReturn(family.getMemberships().getFirst());
+        when(access.canWrite(any())).thenReturn(true);
+        when(engine.recognize(any())).thenReturn(new ReceiptOcrEngine.Recognition(
+                "CỬA HÀNG\nTổng thanh toán: 50.000", "CỬA HÀNG"));
+        when(categories.findByFamilyIdOrderByFinancialCategoryId(1L)).thenReturn(java.util.List.of());
+        when(ai.generateJson(anyString(), anyString(), any())).thenReturn(
+                "{\"amount\":50000,\"content\":\"Mua thịt\",\"categoryId\":999,\"suggestedCategoryName\":\"Thực phẩm\"}");
+
+        var result = service.scan(1L, jpeg(), 1L);
+
+        assertEquals(new BigDecimal("50000"), result.amount());
+        assertEquals("Mua thịt", result.content());
+        assertNull(result.financialCategoryId());
+        assertEquals("Thực phẩm", result.suggestedCategoryName());
+        assertTrue(result.rawData().contains("50.000"));
+        verify(ai).generateJson(anyString(), contains("50.000"), any());
+    }
+
+    @Test
+    void ignoresAmountNotPresentInReceiptAndFallsBackWhenAiFails() {
+        when(access.requireFamily(1L)).thenReturn(family);
+        when(access.requireMember(family, 1L)).thenReturn(family.getMemberships().getFirst());
+        when(access.canWrite(any())).thenReturn(true);
+        when(engine.recognize(any())).thenReturn(new ReceiptOcrEngine.Recognition(
+                "CỬA HÀNG\nTổng thanh toán: 50.000", "CỬA HÀNG"));
+        when(categories.findByFamilyIdOrderByFinancialCategoryId(1L)).thenReturn(java.util.List.of());
+        when(ai.generateJson(anyString(), anyString(), any()))
+                .thenReturn("{\"amount\":90000,\"content\":null,\"categoryId\":null,\"suggestedCategoryName\":null}")
+                .thenThrow(new ApiException(org.springframework.http.HttpStatus.BAD_GATEWAY, "unavailable"));
+        assertEquals(new BigDecimal("50000"), service.scan(1L, jpeg(), 1L).amount());
+        assertEquals(new BigDecimal("50000"), service.scan(1L, jpeg(), 1L).amount());
     }
 
     @Test

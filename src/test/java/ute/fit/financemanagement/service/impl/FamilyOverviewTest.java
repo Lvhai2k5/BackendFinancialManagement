@@ -26,6 +26,7 @@ import ute.fit.financemanagement.repository.AccountRepository;
 import ute.fit.financemanagement.repository.FamilyRepository;
 import ute.fit.financemanagement.repository.FinancialCategoryRepository;
 import ute.fit.financemanagement.repository.PersonRepository;
+import ute.fit.financemanagement.repository.NotificationRepository;
 import ute.fit.financemanagement.repository.TransactionRepository;
 import ute.fit.financemanagement.service.FamilyAccess;
 
@@ -37,6 +38,7 @@ class FamilyOverviewTest {
     @Mock private TransactionRepository transactionRepository;
     @Mock private PersonRepository personRepository;
     @Mock private AccountRepository accountRepository;
+    @Mock private NotificationRepository notificationRepository;
     @Mock private FamilyAccess access;
 
     private FamilyServiceImpl service;
@@ -44,7 +46,7 @@ class FamilyOverviewTest {
     @BeforeEach
     void setUp() {
         service = new FamilyServiceImpl(familyRepository, categoryRepository, transactionRepository,
-                personRepository, accountRepository, access);
+                personRepository, accountRepository, notificationRepository, access);
     }
 
     @Test
