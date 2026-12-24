@@ -1,0 +1,58 @@
+{
+  "ADMIN_DASH_004": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. API mock trả chart và log rỗng, xác nhận cả hai empty state."
+  ],
+  "ADMIN_DASH_005": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Mock dashboard HTTP 503, UI hiện Thử lại rồi tải được HTTP 200."
+  ],
+  "ADMIN_ACCOUNT_010": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Hủy xác nhận mở khóa, kiểm tra trạng thái vẫn Đã khóa và không gửi PATCH."
+  ],
+  "ADMIN_ACCOUNT_009": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Xác nhận mở khóa, PATCH fixture đúng ID, UI cập nhật Đang hoạt động."
+  ],
+  "ADMIN_ACCOUNT_011": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Xác nhận khóa, PATCH fixture đúng ID, UI cập nhật Đã khóa."
+  ],
+  "WEB_E2E_006": [
+    "PARTIAL",
+    "Playwright / UI Vercel với API intercept. UI chạy cả khóa/mở với API intercept; backend QA đã kiểm riêng."
+  ],
+  "ADMIN_ACCOUNT_012": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Chi tiết ADMIN ẩn nút khóa tài khoản."
+  ],
+  "ADMIN_SUPPORT_004": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Mở ticket SUBMITTED → gửi PATCH đúng ID và hiển thị trạng thái Đang xem."
+  ],
+  "ADMIN_SUPPORT_006": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Nội dung rỗng gây validation và không gửi POST."
+  ],
+  "ADMIN_SUPPORT_007": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Nội dung chỉ khoảng trắng bị chặn, không gửi POST."
+  ],
+  "ADMIN_SUPPORT_010": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. API phản hồi giả lập HTTP 503; UI hiện lỗi và giữ nguyên nội dung."
+  ],
+  "ADMIN_SUPPORT_005": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Gửi thành công, xem lại nội dung phản hồi và nút gửi lại biến mất."
+  ],
+  "ADMIN_SUPPORT_008": [
+    "PASS",
+    "Playwright / UI Vercel với API intercept. Gửi thành công, xem lại nội dung phản hồi và nút gửi lại biến mất."
+  ],
+  "WEB_E2E_007": [
+    "PARTIAL",
+    "Playwright / UI Vercel với API intercept. Mở và phản hồi ticket trên UI, dữ liệu phản hồi qua intercept; API backend QA kiểm riêng."
+  ]
+}

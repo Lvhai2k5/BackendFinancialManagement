@@ -1,0 +1,10 @@
+{
+  "MOBILE_E2E_001": [
+    "PASS",
+    "ADB / LDPlayer 9, APK release. Ứng dụng đã cài, MainActivity mở thành công và UI có nội dung trên Android 15."
+  ],
+  "MOBILE_E2E_002": [
+    "FAIL",
+    "ADB / LDPlayer 9, APK release. Ứng dụng chưa hiển thị điều hướng chính sau khi điền đủ và bấm đăng nhập."
+  ]
+}

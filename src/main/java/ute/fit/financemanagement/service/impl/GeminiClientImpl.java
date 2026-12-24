@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,33 +34,64 @@ public class GeminiClientImpl implements GeminiClient {
     private final String model;
     private final String thinkingLevel;
     private final RestClient restClient;
+    private final GroqFallbackClient groqClient;
 
+    @Autowired
     public GeminiClientImpl(@Value("${app.gemini.api-key:}") String apiKey,
                             @Value("${app.gemini.model:gemini-3.5-flash}") String model,
                             @Value("${app.gemini.thinking-level:low}") String thinkingLevel,
-                            @Value("${app.gemini.timeout-seconds:20}") int timeoutSeconds) {
+                            @Value("${app.gemini.timeout-seconds:20}") int timeoutSeconds,
+                            GroqFallbackClient groqClient) {
+        this(apiKey, model, thinkingLevel, timeoutSeconds, createRestClient(timeoutSeconds), groqClient);
+    }
+
+    /** Constructor used by deterministic client tests. */
+    public GeminiClientImpl(String apiKey, RestClient restClient, GroqFallbackClient groqClient) {
+        this(apiKey, "test-model", "", 20, restClient, groqClient);
+    }
+
+    private GeminiClientImpl(String apiKey, String model, String thinkingLevel, int timeoutSeconds,
+                             RestClient restClient, GroqFallbackClient groqClient) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = model;
         this.thinkingLevel = thinkingLevel == null ? "" : thinkingLevel.trim();
+        this.restClient = restClient;
+        this.groqClient = groqClient;
+    }
+
+    private static RestClient createRestClient(int timeoutSeconds) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
-        this.restClient = RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     @Override
     public String generateJson(String systemPrompt, String userText, Map<String, Object> jsonSchema) {
+        if (groqClient != null && groqClient.isConfigured()) {
+            try {
+                return groqClient.generate(systemPrompt, List.of(Map.of("text", userText)), jsonSchema);
+            } catch (ApiException exception) {
+                log.warn("Groq unavailable; falling back to Gemini: {}", exception.getMessage());
+            }
+        }
         return call(systemPrompt, List.<Map<String, Object>>of(Map.of("text", userText)), jsonSchema);
     }
 
     @Override
     public String generateJsonFromImage(String systemPrompt, String mimeType, String base64Image,
                                         Map<String, Object> jsonSchema) {
-        return call(systemPrompt,
-                List.<Map<String, Object>>of(
-                        Map.of("inlineData", Map.of("mimeType", mimeType, "data", base64Image)),
-                        Map.of("text", "Nhận diện đồ vật chính trong ảnh này.")),
-                jsonSchema);
+        List<Map<String, Object>> userParts = List.of(
+                Map.of("inlineData", Map.of("mimeType", mimeType, "data", base64Image)),
+                Map.of("text", "Identify the main item in this image."));
+        if (groqClient != null && groqClient.isConfigured()) {
+            try {
+                return groqClient.generate(systemPrompt, userParts, jsonSchema);
+            } catch (ApiException exception) {
+                log.warn("Groq unavailable for image; falling back to Gemini: {}", exception.getMessage());
+            }
+        }
+        return call(systemPrompt, userParts, jsonSchema);
     }
 
     private String call(String systemPrompt, List<Map<String, Object>> userParts,

@@ -1,0 +1,126 @@
+{
+  "ADMIN_AUTH_001": [
+    "FAIL",
+    "Playwright / Vercel + Render. Vercel trả HTTP 404 khi mở trực tiếp /admin. URL vẫn là /admin."
+  ],
+  "WEB_E2E_002": [
+    "FAIL",
+    "Playwright / Vercel + Render. Vercel trả HTTP 404 khi mở trực tiếp /admin. URL vẫn là /admin."
+  ],
+  "AUTH_011": [
+    "FAIL",
+    "Playwright / Vercel + Render. Vercel trả HTTP 404 khi mở trực tiếp /admin. URL vẫn là /admin."
+  ],
+  "AUTH_004": [
+    "PASS",
+    "Playwright / Vercel + Render. Để trống username, trình duyệt báo trường không hợp lệ và không gửi request login."
+  ],
+  "AUTH_005": [
+    "PASS",
+    "Playwright / Vercel + Render. Để trống mật khẩu, trình duyệt báo trường không hợp lệ và không gửi request login."
+  ],
+  "ADMIN_AUTH_002": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập USER trả HTTP 200, chuyển đến /web-for-admin, không hiện chức năng quản trị."
+  ],
+  "WEB_E2E_003": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập USER trả HTTP 200, chuyển đến /web-for-admin, không hiện chức năng quản trị."
+  ],
+  "AUTH_012": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập USER trả HTTP 200, chuyển đến /web-for-admin, không hiện chức năng quản trị."
+  ],
+  "ADMIN_AUTH_003": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập ADMIN trả HTTP 200 và trình duyệt điều hướng đến /admin."
+  ],
+  "WEB_E2E_001": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập ADMIN trả HTTP 200 và trình duyệt điều hướng đến /admin."
+  ],
+  "AUTH_013": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng nhập ADMIN trả HTTP 200 và trình duyệt điều hướng đến /admin."
+  ],
+  "ADMIN_DASH_001": [
+    "PASS",
+    "Playwright / Vercel + Render. Dashboard hiển thị card và API dashboard trả HTTP 200."
+  ],
+  "WEB_E2E_004": [
+    "PASS",
+    "Playwright / Vercel + Render. Dashboard hiển thị card và API dashboard trả HTTP 200."
+  ],
+  "ADMIN_DASH_003": [
+    "PASS",
+    "Playwright / Vercel + Render. Đổi 30 ngày, request có days=30 và kiểm tra số điểm chart."
+  ],
+  "ADMIN_DASH_002": [
+    "PASS",
+    "Playwright / Vercel + Render. Đổi 7 ngày, request có days=7 và kiểm tra số điểm chart."
+  ],
+  "ADMIN_ACCOUNT_001": [
+    "PASS",
+    "Playwright / Vercel + Render. Màn Quản lý Tài khoản có bảng và dữ liệu."
+  ],
+  "WEB_E2E_005": [
+    "PASS",
+    "Playwright / Vercel + Render. Tìm username đã cung cấp, kiểm tra API và dòng hiển thị."
+  ],
+  "ADMIN_ACCOUNT_004": [
+    "PASS",
+    "Playwright / Vercel + Render. Tìm từ khóa duy nhất, API trả danh sách rỗng và kiểm tra empty state."
+  ],
+  "ADMIN_SUPPORT_001": [
+    "PASS",
+    "Playwright / Vercel + Render. Điều hướng tới Trung tâm Hỗ trợ, kiểm tra màn và điều khiển danh sách."
+  ],
+  "WEB_E2E_008": [
+    "PASS",
+    "Playwright / Vercel + Render. Lọc LOGIN, query và toàn bộ dòng API đều khớp."
+  ],
+  "ADMIN_AUDIT_002": [
+    "PASS",
+    "Playwright / Vercel + Render. Lọc LOGIN, query và toàn bộ dòng API đều khớp."
+  ],
+  "WEB_E2E_009": [
+    "PASS",
+    "Playwright / Vercel + Render. CSV tải thành công và kiểm tra header/số dòng theo bảng hiện tại."
+  ],
+  "ADMIN_AUDIT_010": [
+    "PASS",
+    "Playwright / Vercel + Render. CSV tải thành công và kiểm tra header/số dòng theo bảng hiện tại."
+  ],
+  "ADMIN_AUDIT_006": [
+    "PASS",
+    "Playwright / Vercel + Render. Chọn Từ ngày, kiểm tra query và ngày của toàn bộ log trả về."
+  ],
+  "ADMIN_AUDIT_008": [
+    "PASS",
+    "Playwright / Vercel + Render. Chọn cả hai mốc, kiểm tra query chứa cả from/to và ngày log nằm trong kỳ."
+  ],
+  "ADMIN_AUDIT_007": [
+    "PASS",
+    "Playwright / Vercel + Render. Giữ mốc Đến ngày, bỏ Từ ngày và đối chiếu ngày log."
+  ],
+  "NFR_001": [
+    "PARTIAL",
+    "Playwright / Vercel + Render. Chrome, n=5, median=805 ms. Cần KPI và mốc đo chuẩn để kết luận."
+  ],
+  "WEB_E2E_010": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng xuất và dùng nút Back để kiểm tra không mở lại vùng bảo vệ."
+  ],
+  "ADMIN_AUTH_006": [
+    "PASS",
+    "Playwright / Vercel + Render. Đăng xuất và dùng nút Back để kiểm tra không mở lại vùng bảo vệ."
+  ],
+  "ADMIN_AUTH_004": [
+    "FAIL",
+    "Playwright / Vercel + Render. Request tải tài nguyên tại deep link /admin/accounts trả HTTP 404."
+  ],
+  "NFR_013": [
+    "PARTIAL",
+    "Playwright / Vercel + Render. Chrome và Edge chạy luồng đăng nhập, dashboard, tài khoản. Chưa xác nhận ma trận trình duyệt cần hỗ trợ."
+  ]
+}
