@@ -45,6 +45,7 @@ import ute.fit.financemanagement.repository.PersonRepository;
 import ute.fit.financemanagement.repository.SupportTicketRepository;
 import ute.fit.financemanagement.security.CurrentUser;
 import ute.fit.financemanagement.service.AdminService;
+import ute.fit.financemanagement.service.AvatarStorage;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +55,7 @@ public class AdminServiceImpl implements AdminService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_CHART_DAYS = 90;
 
+    private final AvatarStorage avatarStorage;
     private final AdminQueryRepository query;
     private final AccountRepository accountRepository;
     private final PersonRepository personRepository;
@@ -73,7 +75,7 @@ public class AdminServiceImpl implements AdminService {
 
         TreeMap<LocalDate, long[]> buckets = new TreeMap<>();
         for (LocalDate d = startDay; !d.isAfter(today); d = d.plusDays(1)) {
-            buckets.put(d, new long[2]);
+            buckets.put(d, new long[3]);
         }
         for (LogTimes t : query.logTimesForChart(startDay.atStartOfDay())) {
             long[] b = buckets.get(t.time().toLocalDate());
@@ -82,18 +84,20 @@ public class AdminServiceImpl implements AdminService {
             }
             if (t.actionType() == ActionType.REGISTER) {
                 b[0]++;
-            } else {
+            } else if (t.status() == ActivityStatus.FAILED) {
                 b[1]++;
+            } else {
+                b[2]++;
             }
         }
         List<ChartPoint> chart = new ArrayList<>();
-        buckets.forEach((d, b) -> chart.add(new ChartPoint(d.toString(), b[0], b[1])));
+        buckets.forEach((d, b) -> chart.add(new ChartPoint(d.toString(), b[0], b[1], b[2])));
 
         List<ActivityLogItem> recent = query
                 .searchLogs(null, null, null, null, null, PageRequest.of(0, 5)).getContent()
                 .stream().map(AdminServiceImpl::toLogItem).toList();
 
-        return new Dashboard(accountStats(), ticketCounts(), countWarningCategories(),
+        return new Dashboard(accountStats(null), ticketCounts(), countWarningCategories(),
                 query.countLogsSince(ActionType.LOGIN, ActivityStatus.FAILED, LocalDateTime.now().minusHours(24)),
                 chart, recent);
     }
@@ -119,12 +123,12 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     @Transactional(readOnly = true)
-    public AccountStats accountStats() {
+    public AccountStats accountStats(String keyword) {
         requireAdmin();
-        return new AccountStats(query.countAccounts(null, null),
-                query.countAccounts(AccountStatus.ACTIVE, null),
-                query.countAccounts(AccountStatus.INACTIVE, null),
-                query.countAccounts(null, AccountRole.ADMIN));
+        return new AccountStats(query.countAccounts(keyword, null, null),
+                query.countAccounts(keyword, AccountStatus.ACTIVE, null),
+                query.countAccounts(keyword, AccountStatus.INACTIVE, null),
+                query.countAccounts(keyword, null, AccountRole.ADMIN));
     }
 
     @Override
@@ -285,7 +289,7 @@ public class AdminServiceImpl implements AdminService {
             families.add(new AccountFamilyInfo(f.getFamilyId(), f.getName(), f.getMemberships().size(), role));
         }
         return new AccountSummary(a.getAccountId(), p.getPersonId(), a.getUsername(), p.getName(), p.getEmail(),
-                p.getPhone(), p.getAvatar(), a.getAccountRole().name(), a.getAccountStatus().name(), families);
+                p.getPhone(), avatarStorage.url(p.getAvatar()), a.getAccountRole().name(), a.getAccountStatus().name(), families);
     }
 
     private static AdminTicket toAdminTicket(TicketRow row) {
