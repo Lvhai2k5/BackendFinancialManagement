@@ -48,11 +48,7 @@ public class AdminQueryRepository {
             from.append(" and a.accountStatus = :status");
             params.put("status", status);
         }
-        if (hasText(keyword)) {
-            from.append(" and (lower(a.username) like :kw or lower(p.name) like :kw"
-                    + " or lower(p.email) like :kw or lower(coalesce(p.phone, '')) like :kw)");
-            params.put("kw", like(keyword));
-        }
+        appendAccountKeyword(from, params, keyword);
         long total = count("select count(a)" + from, params);
         TypedQuery<Object[]> q = em.createQuery("select a, p" + from + " order by a.accountId desc", Object[].class);
         params.forEach(q::setParameter);
@@ -62,8 +58,16 @@ public class AdminQueryRepository {
         return new PageImpl<>(rows, pageable, total);
     }
 
-    public long countAccounts(AccountStatus status, AccountRole role) {
-        StringBuilder jpql = new StringBuilder("select count(a) from Account a where 1 = 1");
+    private static void appendAccountKeyword(StringBuilder from, Map<String, Object> params, String keyword) {
+        if (hasText(keyword)) {
+            from.append(" and (lower(a.username) like :kw or lower(p.name) like :kw"
+                    + " or lower(p.email) like :kw or lower(coalesce(p.phone, '')) like :kw)");
+            params.put("kw", like(keyword));
+        }
+    }
+
+    public long countAccounts(String keyword, AccountStatus status, AccountRole role) {
+        StringBuilder jpql = new StringBuilder("select count(a) from Account a, Person p where a.personId = p.personId");
         Map<String, Object> params = new HashMap<>();
         if (status != null) {
             jpql.append(" and a.accountStatus = :status");
@@ -73,6 +77,7 @@ public class AdminQueryRepository {
             jpql.append(" and a.accountRole = :role");
             params.put("role", role);
         }
+        appendAccountKeyword(jpql, params, keyword);
         return count(jpql.toString(), params);
     }
 
@@ -180,14 +185,14 @@ public class AdminQueryRepository {
                 .getSingleResult();
     }
 
-    /** Thời điểm các lần Register thành công / Login thất bại kể từ `since` (gộp theo ngày ở tầng Service). */
+    /** Thời điểm các lần Register thành công / Login kể từ `since` (gộp theo ngày ở tầng Service). */
     public List<LogTimes> logTimesForChart(LocalDateTime since) {
         List<Object[]> rows = em.createQuery("select l.actionType, l.activityStatus, l.logTime from ActivityLog l"
                         + " where l.logTime >= :since and ((l.actionType = :reg and l.activityStatus = :ok)"
-                        + " or (l.actionType = :login and l.activityStatus = :fail))", Object[].class)
+                        + " or l.actionType = :login)", Object[].class)
                 .setParameter("since", since)
                 .setParameter("reg", ActionType.REGISTER).setParameter("ok", ActivityStatus.SUCCESS)
-                .setParameter("login", ActionType.LOGIN).setParameter("fail", ActivityStatus.FAILED)
+                .setParameter("login", ActionType.LOGIN)
                 .getResultList();
         List<LogTimes> out = new ArrayList<>();
         for (Object[] r : rows) {

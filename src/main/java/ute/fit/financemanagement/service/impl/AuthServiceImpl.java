@@ -41,7 +41,7 @@ public class AuthServiceImpl implements AuthService {
     private final GoogleTokenVerifier googleTokenVerifier;
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse login(AuthRequests.Login request, String ipAddress) {
         String login = request.username().trim();
         Account account = accountRepository.findByUsernameIgnoreCase(login)
@@ -55,6 +55,8 @@ public class AuthServiceImpl implements AuthService {
             throw ApiException.unauthorized(BAD_CREDENTIALS);
         }
         if (account.getAccountStatus() != AccountStatus.ACTIVE) {
+            log(ActionType.LOGIN, ActivityStatus.FAILED, "Login rejected: inactive account",
+                    ipAddress, account.getPersonId());
             throw ApiException.forbidden("Tài khoản chưa được kích hoạt hoặc đã bị khoá.");
         }
         log(ActionType.LOGIN, ActivityStatus.SUCCESS, "Đăng nhập thành công", ipAddress, account.getPersonId());
