@@ -40,13 +40,7 @@ public class TesseractCliOcrEngine implements ReceiptOcrEngine {
         try {
             imagePath = Files.createTempFile("finnest-receipt-", ".img");
             Files.write(imagePath, imageBytes);
-            byte[] enhancedBytes = ReceiptImagePreprocessor.preprocess(imageBytes);
-            Path enhancedPath = imagePath;
-            if (!Arrays.equals(imageBytes, enhancedBytes)) {
-                enhancedImagePath = Files.createTempFile("finnest-receipt-enhanced-", ".png");
-                Files.write(enhancedImagePath, enhancedBytes);
-                enhancedPath = enhancedImagePath;
-            }
+            Path enhancedPath = null;
             long deadline = System.nanoTime() + timeout.toNanos();
             String bestText = "";
             String bestLargestLine = null;
@@ -54,6 +48,15 @@ public class TesseractCliOcrEngine implements ReceiptOcrEngine {
             int bestScore = -1;
             boolean hadSuccessfulPass = false;
             for (RecognitionPass pass : PASSES) {
+                if (pass.enhanced() && enhancedPath == null) {
+                    byte[] enhancedBytes = ReceiptImagePreprocessor.preprocess(imageBytes);
+                    enhancedPath = imagePath;
+                    if (!Arrays.equals(imageBytes, enhancedBytes)) {
+                        enhancedImagePath = Files.createTempFile("finnest-receipt-enhanced-", ".png");
+                        Files.write(enhancedImagePath, enhancedBytes);
+                        enhancedPath = enhancedImagePath;
+                    }
+                }
                 long remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
                 if (remainingMillis <= 0) break;
                 Path outputPath = Files.createTempFile("finnest-ocr-", ".txt");
@@ -73,6 +76,7 @@ public class TesseractCliOcrEngine implements ReceiptOcrEngine {
                 if (process.exitValue() != 0) continue;
                 hadSuccessfulPass = true;
                 Recognition candidate = parseTsv(Files.readString(outputPath, StandardCharsets.UTF_8));
+                if (ReceiptOcrServiceImpl.isReliableReceipt(candidate)) return candidate;
                 int score = ReceiptOcrServiceImpl.ocrCandidateScore(candidate.rawText());
                 if (score > bestScore) {
                     bestScore = score;
