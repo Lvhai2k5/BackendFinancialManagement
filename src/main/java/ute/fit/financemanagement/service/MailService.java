@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +17,11 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
 import ute.fit.financemanagement.enums.OtpPurpose;
 import ute.fit.financemanagement.exception.ApiException;
 
-/** Gửi OTP qua SMTP hoặc Brevo HTTPS, tùy cấu hình môi trường. */
+/** Gửi OTP qua SMTP hoặc API HTTPS, tùy cấu hình môi trường. */
 @Slf4j
 @Service
 public class MailService {
@@ -27,8 +29,9 @@ public class MailService {
     private final JavaMailSender mailSender;
     private final String username;
     private final String fromName;
-    private final boolean brevo;
+    private final String provider;
     private final String apiKey;
+    private final String apiSecret;
     private final RestClient client;
 
     @Autowired
@@ -36,8 +39,12 @@ public class MailService {
                        @Value("${spring.mail.username:}") String username,
                        @Value("${app.mail.from-name:FinNest}") String fromName,
                        @Value("${app.mail.provider:smtp}") String provider,
-                       @Value("${app.mail.brevo-key:}") String apiKey) {
-        this(mailSender, username, fromName, provider, apiKey, createClient());
+                       @Value("${app.mail.brevo-key:}") String brevoKey,
+                       @Value("${app.mail.mailjet-key:}") String mailjetKey,
+                       @Value("${app.mail.mailjet-secret:}") String mailjetSecret) {
+        this(mailSender, username, fromName, provider,
+                "mailjet".equalsIgnoreCase(provider.trim()) ? mailjetKey : brevoKey,
+                mailjetSecret, createClient());
     }
 
     private static RestClient createClient() {
@@ -48,17 +55,22 @@ public class MailService {
     }
 
     MailService(JavaMailSender mailSender, String username, String fromName, String provider,
-                String apiKey, RestClient client) {
+                String apiKey, String apiSecret, RestClient client) {
         this.mailSender = mailSender;
         this.username = username == null ? "" : username.trim();
         this.fromName = fromName;
-        this.brevo = "brevo".equalsIgnoreCase(provider.trim());
-        if (!brevo && !"smtp".equalsIgnoreCase(provider.trim())) {
-            throw new IllegalArgumentException("MAIL_PROVIDER phải là smtp hoặc brevo");
+        this.provider = provider.trim().toLowerCase(Locale.ROOT);
+        if (!List.of("smtp", "brevo", "mailjet").contains(this.provider)) {
+            throw new IllegalArgumentException("MAIL_PROVIDER phải là smtp, brevo hoặc mailjet");
         }
         this.apiKey = apiKey.trim();
-        if (brevo && (this.username.isEmpty() || this.apiKey.isEmpty())) {
+        this.apiSecret = apiSecret.trim();
+        if ("brevo".equals(this.provider) && (this.username.isEmpty() || this.apiKey.isEmpty())) {
             throw new IllegalStateException("Brevo yêu cầu MAIL_USERNAME và BREVO_API_KEY");
+        }
+        if ("mailjet".equals(this.provider)
+                && (this.username.isEmpty() || this.apiKey.isEmpty() || this.apiSecret.isEmpty())) {
+            throw new IllegalStateException("Mailjet yêu cầu MAIL_USERNAME, MAILJET_API_KEY và MAILJET_SECRET_KEY");
         }
         this.client = client;
     }
@@ -82,7 +94,9 @@ public class MailService {
                 """.formatted(fromName, action, code, ttlMinutes);
         String text = "Mã OTP " + action + " của bạn là: " + code + " (hiệu lực " + ttlMinutes + " phút).";
         try {
-            if (brevo) {
+            if ("mailjet".equals(provider)) {
+                sendMailjet(toEmail, subject, text, html);
+            } else if ("brevo".equals(provider)) {
                 client.post()
                         .uri("https://api.brevo.com/v3/smtp/email")
                         .header("api-key", apiKey)
@@ -106,6 +120,21 @@ public class MailService {
                     ? response.getStatusCode() : e.getClass().getSimpleName());
             throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                     "Không gửi được email OTP, vui lòng thử lại sau.");
+        }
+    }
+
+    private void sendMailjet(String toEmail, String subject, String text, String html) {
+        var message = Map.of("From", Map.of("Email", username, "Name", fromName),
+                "To", List.of(Map.of("Email", toEmail)), "Subject", subject,
+                "TextPart", text, "HTMLPart", html);
+        JsonNode response = client.post()
+                .uri("https://api.mailjet.com/v3.1/send")
+                .headers(headers -> headers.setBasicAuth(apiKey, apiSecret))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("Messages", List.of(message)))
+                .retrieve().body(JsonNode.class);
+        if (response == null || !"success".equals(response.path("Messages").path(0).path("Status").asString())) {
+            throw new IllegalStateException("Mailjet chưa xác nhận gửi email");
         }
     }
 }
