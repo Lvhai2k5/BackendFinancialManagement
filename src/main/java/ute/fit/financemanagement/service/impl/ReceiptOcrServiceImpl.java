@@ -28,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class ReceiptOcrServiceImpl implements ReceiptOcrService {
     static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
     private static final int MAX_RAW_TEXT_LENGTH = 20_000;
+    private static final int HIGHEST_TOTAL_PRIORITY = 5;
+    private static final double MIN_TOTAL_CONFIDENCE = 90;
     private static final int MAX_CONTENT_LENGTH = 120;
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999");
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -38,7 +40,9 @@ public class ReceiptOcrServiceImpl implements ReceiptOcrService {
                     "categoryId", Map.of("type", "INTEGER"),
                     "suggestedCategoryName", Map.of("type", "STRING")),
             "required", List.of("amount", "content", "categoryId", "suggestedCategoryName"));
-    private static final Pattern AMOUNT = Pattern.compile("(?<!\\d)(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d+)(?:[.,](\\d{1,2}))?(?!\\d)");
+    // Keep adjacent amounts such as "100.000 200.000" separate.
+    private static final Pattern AMOUNT = Pattern.compile(
+            "(?<!\\d)(\\d{1,3}(?:[.,]\\d{3})+|\\d{1,3}(?:\\s\\d{3})+|\\d+)(?:[.,](\\d{1,2}))?(?!\\d)");
     private static final List<TotalLabel> TOTAL_LABELS = List.of(
             new TotalLabel("tong gia tri phai tra", 5),
             new TotalLabel("so tien phai tra", 5),
@@ -106,7 +110,34 @@ public class ReceiptOcrServiceImpl implements ReceiptOcrService {
                 .toList();
         ReceiptOcrResponse fallback = parseResult(recognition.rawText(), categories,
                 recognition.largestTextLine(), recognition.lines());
+        if (fallback.financialCategoryId() != null && fallback.categoryName() != null
+                && !fallback.categoryName().isBlank()
+                && normalize(fallback.rawData()).contains(normalize(fallback.categoryName()))
+                && fallback.content() != null && !fallback.content().isBlank()
+                && hasReliableTotal(recognition)) {
+            return fallback;
+        }
         return analyzeWithAi(fallback, categories);
+    }
+
+    static boolean isReliableReceipt(ReceiptOcrEngine.Recognition recognition) {
+        if (!hasReliableTotal(recognition)) return false;
+        String content = summarizeReceiptContent(recognition.rawText(), recognition.largestTextLine(), recognition.lines());
+        return content != null && !content.isBlank();
+    }
+
+    private static boolean hasReliableTotal(ReceiptOcrEngine.Recognition recognition) {
+        String text = recognition.rawText();
+        if (text == null || text.length() > MAX_RAW_TEXT_LENGTH) return false;
+        AmountSelection total = selectAmount(text);
+        if (total == null || total.amount() == null || total.priority() != HIGHEST_TOTAL_PRIORITY) {
+            return false;
+        }
+        var totalLines = recognition.lines().stream()
+                .filter(line -> matchingLabelPriority(line.text()) == HIGHEST_TOTAL_PRIORITY)
+                .toList();
+        return !totalLines.isEmpty() && totalLines.stream().allMatch(line -> !line.words().isEmpty()
+                && line.words().stream().allMatch(word -> word.confidence() >= MIN_TOTAL_CONFIDENCE));
     }
 
     private ReceiptOcrResponse analyzeWithAi(ReceiptOcrResponse fallback, List<FinancialCategory> categories) {

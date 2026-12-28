@@ -1,6 +1,9 @@
 package ute.fit.financemanagement.service.impl;
 
 import java.math.BigDecimal;
+import java.util.List;
+import ute.fit.financemanagement.entity.FinancialCategory;
+import ute.fit.financemanagement.enums.CategoryStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import ute.fit.financemanagement.entity.Family;
@@ -21,6 +24,44 @@ class ReceiptOcrServiceImplTest {
     private final ReceiptAnalysisClient ai = mock(ReceiptAnalysisClient.class);
     private final ReceiptOcrServiceImpl service = new ReceiptOcrServiceImpl(access, engine, categories, ai);
     private final Family family = Family.create("Tổ ấm", 1L);
+
+    private ReceiptOcrEngine.Recognition receipt(String total, double confidence) {
+        String merchant = "TRÀ SỮA PHONG VỊ";
+        var word = new ReceiptOcrEngine.TextWord(total, 0, 20, 100, 10, confidence);
+        var line = new ReceiptOcrEngine.TextLine(total, 0, 20, 100, 10, confidence, List.of(word));
+        return new ReceiptOcrEngine.Recognition(merchant + "\n" + total
+                + "\nKhách đưa: 200.000\nTiền thừa: 100.000", merchant, List.of(line));
+    }
+
+    @Test
+    void stopsOnlyForUnambiguousHighConfidencePaymentTotal() {
+        String total = "Tiền thanh toán: 100.000";
+        assertTrue(ReceiptOcrServiceImpl.isReliableReceipt(receipt(total, 95)));
+        assertFalse(ReceiptOcrServiceImpl.isReliableReceipt(receipt(total, 89)));
+        assertFalse(ReceiptOcrServiceImpl.isReliableReceipt(receipt("Tổng tiền: 100.000", 95)));
+        assertFalse(ReceiptOcrServiceImpl.isReliableReceipt(receipt(total + " 200.000", 95)));
+        assertFalse(ReceiptOcrServiceImpl.isReliableReceipt(receipt(total + "\nSố tiền phải trả: 50.000", 95)));
+    }
+
+    @Test
+    void skipsAiOnlyWithReliableTotalAndMatchingActiveCategory() {
+        when(access.requireFamily(1L)).thenReturn(family);
+        when(access.requireMember(family, 1L)).thenReturn(family.getMemberships().getFirst());
+        when(access.canWrite(any())).thenReturn(true);
+        var category = mock(FinancialCategory.class);
+        when(category.getName()).thenReturn("Trà sữa");
+        when(category.getFinancialCategoryId()).thenReturn(7L);
+        when(category.getCategoryStatus()).thenReturn(CategoryStatus.ACTIVE);
+        when(categories.findByFamilyIdOrderByFinancialCategoryId(1L)).thenReturn(List.of(category), List.of());
+        when(engine.recognize(any())).thenReturn(receipt("Tiền thanh toán: 100.000", 95));
+
+        var result = service.scan(1L, jpeg(), 1L);
+        assertEquals(new BigDecimal("100000"), result.amount());
+        assertEquals(7L, result.financialCategoryId());
+        verifyNoInteractions(ai);
+        service.scan(1L, jpeg(), 1L);
+        verify(ai).generateJson(anyString(), anyString(), any());
+    }
 
     @Test
     void extractsAmountFromVietnameseReceiptAndReturnsOcrText() {
