@@ -237,10 +237,16 @@ public class FamilyServiceImpl implements FamilyService {
     @Transactional
     public FamilyResponses.Category createCategory(Long familyId, FamilyRequests.CreateCategory request,
                                                    Long personId) {
-        Family family = access.requireFamily(familyId);
+        // Serialize the duplicate check and insert for this family.
+        Family family = familyRepository.findForUpdate(familyId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy gia đình"));
         access.requireOwner(family, personId);
+        String name = request.name().trim();
+        if (categoryRepository.existsByFamilyIdAndNameIgnoreCase(familyId, name)) {
+            throw ApiException.conflict("Tên danh mục đã tồn tại trong gia đình này");
+        }
         FinancialCategory category = categoryRepository.save(family.createFinancialCategory(
-                request.name().trim(), request.description(),
+                name, request.description(),
                 money(request.initialBalance()), money(request.amountOfWarning()),
                 money(request.amountOfEmergency()), money(request.amountOfApproval())));
         return categoryResponse(category, BigDecimal.ZERO, 100);
