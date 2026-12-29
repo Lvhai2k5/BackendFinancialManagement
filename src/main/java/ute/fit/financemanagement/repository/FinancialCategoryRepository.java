@@ -12,6 +12,8 @@ public interface FinancialCategoryRepository extends JpaRepository<FinancialCate
 
     List<FinancialCategory> findByFamilyIdOrderByFinancialCategoryId(Long familyId);
 
+    boolean existsByFamilyIdAndNameIgnoreCase(Long familyId, String name);
+
     List<FinancialCategory> findByFamilyIdIn(Collection<Long> familyIds);
 
     @Query("select c.familyId from FinancialCategory c where c.financialCategoryId = :categoryId")
