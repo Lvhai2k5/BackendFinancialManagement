@@ -1,0 +1,658 @@
+{
+  "AUTH_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 401"
+  ],
+  "AUTH_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 401"
+  ],
+  "AUTH_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 200"
+  ],
+  "AUTH_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 200"
+  ],
+  "AUTH_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 200"
+  ],
+  "AUTH_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 403"
+  ],
+  "AUTH_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 403"
+  ],
+  "AUTH_015": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/login → HTTP 200; POST /auth/refresh → HTTP 200"
+  ],
+  "AUTH_016": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/refresh → HTTP 401"
+  ],
+  "AUTH_018": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 401"
+  ],
+  "PERMISSION_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 401"
+  ],
+  "API_SECURITY_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 401"
+  ],
+  "ADMIN_AUTH_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/dashboard → HTTP 403"
+  ],
+  "API_SECURITY_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/dashboard → HTTP 403"
+  ],
+  "API_SECURITY_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/dashboard → HTTP 200"
+  ],
+  "REG_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 201; POST /auth/login → HTTP 403. Đăng ký thành công và tài khoản vẫn chờ kích hoạt. OTP fixture được xác nhận riêng qua REG_009."
+  ],
+  "REG_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 409"
+  ],
+  "REG_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 400"
+  ],
+  "REG_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 400"
+  ],
+  "REG_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 400"
+  ],
+  "REG_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/register → HTTP 201"
+  ],
+  "REG_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/otp/verify → HTTP 400; POST /auth/login → HTTP 403"
+  ],
+  "REG_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/otp/send → HTTP 429"
+  ],
+  "REG_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /auth/otp/verify → HTTP 200; POST /auth/login → HTTP 200"
+  ],
+  "PROFILE_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 200"
+  ],
+  "PROFILE_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /users/me → HTTP 200"
+  ],
+  "PROFILE_003": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. PUT /users/me → HTTP 400. PUT /users/me: HTTP 400, cần (200,)"
+  ],
+  "PROFILE_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 200; PUT /users/me → HTTP 400; GET /users/me → HTTP 200"
+  ],
+  "PROFILE_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /users/me → HTTP 200; PUT /users/me → HTTP 400; GET /users/me → HTTP 200"
+  ],
+  "PROFILE_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /users/me → HTTP 200; GET /users/me → HTTP 200"
+  ],
+  "PROFILE_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /users/me → HTTP 200; GET /users/me → HTTP 200"
+  ],
+  "DB_INTEGRATION_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /users/me → HTTP 200; GET /users/me → HTTP 200"
+  ],
+  "FAMILY_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families → HTTP 400"
+  ],
+  "FAMILY_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families → HTTP 200"
+  ],
+  "FAMILY_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "PERMISSION_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/join → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/join → HTTP 404; GET /families → HTTP 200"
+  ],
+  "FAMILY_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/join → HTTP 409; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/5/members → HTTP 201; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. DELETE /families/5/members/14 → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/5/members → HTTP 403; DELETE /families/5/members/12 → HTTP 403; GET /families/5 → HTTP 200"
+  ],
+  "FAMILY_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 403"
+  ],
+  "PERMISSION_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 403"
+  ],
+  "API_SECURITY_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 403"
+  ],
+  "PERMISSION_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /families/5/members/13/permissions → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "PERMISSION_014": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /families/5/members/13/permissions → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "PERMISSION_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /families/5/members/13/permissions → HTTP 403; GET /families/5 → HTTP 200"
+  ],
+  "PERMISSION_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/5/members/14/transfer-ownership → HTTP 404"
+  ],
+  "CATEGORY_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_002": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. POST /families/5/financial-categories → HTTP 201. POST /families/5/financial-categories: HTTP 201, cần (400, 409, 422)"
+  ],
+  "CATEGORY_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families/5/financial-categories → HTTP 400"
+  ],
+  "CATEGORY_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /financial-categories/9/thresholds → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /financial-categories/9/thresholds → HTTP 400; GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /financial-categories/9/thresholds → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /financial-categories/9/thresholds → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PUT /financial-categories/9/thresholds → HTTP 403; GET /families/5 → HTTP 200"
+  ],
+  "PERMISSION_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200; GET /transactions → HTTP 200; POST /transactions → HTTP 403"
+  ],
+  "PERMISSION_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5 → HTTP 200; GET /transactions → HTTP 200; POST /transactions → HTTP 403"
+  ],
+  "PERMISSION_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 403"
+  ],
+  "CATEGORY_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /financial-categories/9/lock → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "CATEGORY_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 409; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_014": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 409; GET /transactions → HTTP 200"
+  ],
+  "CATEGORY_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /financial-categories/9/unlock → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "TRANS_CREATE_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; GET /transactions/18 → HTTP 200"
+  ],
+  "DB_INTEGRATION_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; GET /transactions/18 → HTTP 200"
+  ],
+  "DB_INTEGRATION_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; GET /transactions/18 → HTTP 200"
+  ],
+  "TRANS_CREATE_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; GET /transactions/19 → HTTP 200"
+  ],
+  "TRANS_CREATE_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_005": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 500. POST /transactions: HTTP 500, cần (400, 403, 404, 409, 422)"
+  ],
+  "TRANS_CREATE_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "API_SECURITY_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "DB_INTEGRATION_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 404; GET /transactions → HTTP 200"
+  ],
+  "TRANS_CREATE_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 403; GET /transactions → HTTP 200"
+  ],
+  "API_SECURITY_007": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 500. POST /transactions: HTTP 500, cần (400, 403, 404, 409, 422)"
+  ],
+  "API_SECURITY_013": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 500. POST /transactions: HTTP 500, cần (400, 403, 404, 409, 422)"
+  ],
+  "TRANS_CREATE_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; GET /transactions/21 → HTTP 200"
+  ],
+  "PERMISSION_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201"
+  ],
+  "TRANS_CREATE_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201"
+  ],
+  "TRANS_CREATE_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201"
+  ],
+  "TRANS_CREATE_013": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201"
+  ],
+  "TRANS_QUERY_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "TRANS_QUERY_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200"
+  ],
+  "TRANS_QUERY_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "DB_INTEGRATION_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "TRANS_QUERY_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200"
+  ],
+  "TRANS_QUERY_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions/24 → HTTP 200"
+  ],
+  "TRANS_QUERY_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions/-1 → HTTP 404"
+  ],
+  "API_SECURITY_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions/-1 → HTTP 404"
+  ],
+  "TRANS_QUERY_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions/24 → HTTP 403"
+  ],
+  "APPROVAL_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/25/approve → HTTP 200; GET /transactions/25 → HTTP 200"
+  ],
+  "APPROVAL_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/25/approve → HTTP 200; GET /transactions/25 → HTTP 200"
+  ],
+  "APPROVAL_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/26/reject → HTTP 200; GET /transactions/26 → HTTP 200"
+  ],
+  "APPROVAL_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/27/approve → HTTP 403; GET /transactions/27 → HTTP 200"
+  ],
+  "PERMISSION_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/27/approve → HTTP 403; GET /transactions/27 → HTTP 200"
+  ],
+  "APPROVAL_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/25/approve → HTTP 409; GET /transactions/25 → HTTP 200"
+  ],
+  "APPROVAL_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/25/approve → HTTP 409; GET /transactions/25 → HTTP 200"
+  ],
+  "APPROVAL_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/26/reject → HTTP 409; GET /transactions/26 → HTTP 200"
+  ],
+  "APPROVAL_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/99999999/approve → HTTP 404"
+  ],
+  "APPROVAL_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/27/approve → HTTP 403; GET /transactions/27 → HTTP 200"
+  ],
+  "APPROVAL_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/26/approve → HTTP 409; GET /transactions/26 → HTTP 200"
+  ],
+  "APPROVAL_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions/25/reject → HTTP 409; GET /transactions/25 → HTTP 200"
+  ],
+  "OVERVIEW_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5/overview → HTTP 200; GET /families/5/overview → HTTP 200"
+  ],
+  "OVERVIEW_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/7/overview → HTTP 200; GET /families/7/overview → HTTP 200; GET /families/7/overview → HTTP 200"
+  ],
+  "OVERVIEW_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5/overview → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "OVERVIEW_010": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5/overview → HTTP 200; GET /families/5 → HTTP 200"
+  ],
+  "OVERVIEW_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/6/overview → HTTP 200; GET /families/6/overview → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "DB_INTEGRATION_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/6/overview → HTTP 200; GET /families/6/overview → HTTP 200; GET /transactions → HTTP 200"
+  ],
+  "SUPPORT_USER_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /support-tickets → HTTP 200"
+  ],
+  "SUPPORT_USER_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /support-tickets → HTTP 400"
+  ],
+  "SUPPORT_USER_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /support-tickets → HTTP 400"
+  ],
+  "SUPPORT_USER_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /support-tickets → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/support-tickets → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/support-tickets → HTTP 200; GET /admin/support-tickets → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PATCH /admin/support-tickets/2/view → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/support-tickets → HTTP 200; GET /admin/support-tickets → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /admin/support-tickets/2/respond → HTTP 400"
+  ],
+  "ADMIN_SUPPORT_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /admin/support-tickets/2/respond → HTTP 400"
+  ],
+  "ADMIN_SUPPORT_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. PATCH /admin/support-tickets/99999999/view → HTTP 404"
+  ],
+  "ADMIN_SUPPORT_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /admin/support-tickets/2/respond → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/support-tickets/counts → HTTP 200; GET /admin/support-tickets/counts → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/support-tickets → HTTP 200"
+  ],
+  "ADMIN_SUPPORT_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /admin/support-tickets/2/respond → HTTP 409"
+  ],
+  "ADMIN_ACCOUNT_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_005": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200; GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_006": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200; GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_007": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_008": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200; GET /admin/accounts → HTTP 200"
+  ],
+  "ADMIN_ACCOUNT_012": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/accounts → HTTP 200; PATCH /admin/accounts/1/lock → HTTP 403"
+  ],
+  "ADMIN_AUDIT_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200"
+  ],
+  "ADMIN_AUDIT_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200"
+  ],
+  "ADMIN_AUDIT_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200"
+  ],
+  "ADMIN_AUDIT_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200"
+  ],
+  "ADMIN_AUDIT_005": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200. Bộ lọc activityStatus=FAILED sai hoặc rỗng"
+  ],
+  "ADMIN_AUDIT_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /admin/activity-logs → HTTP 200"
+  ],
+  "API_SECURITY_011": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 500. POST /transactions: HTTP 500, cần (400, 415)"
+  ],
+  "API_SECURITY_012": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 500. POST /transactions: HTTP 500, cần (400,)"
+  ],
+  "API_SECURITY_014": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 400"
+  ],
+  "API_SECURITY_019": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. PATCH /users/me → HTTP 500. PATCH /users/me: HTTP 500, cần (405,)"
+  ],
+  "API_SECURITY_020": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. GET /qa-endpoint-does-not-exist → HTTP 500. GET /qa-endpoint-does-not-exist: HTTP 500, cần (404,)"
+  ],
+  "VISION_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /vision/scan-item → HTTP 400"
+  ],
+  "VISION_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /vision/scan-item → HTTP 401"
+  ],
+  "NOTIFY_001": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /notifications → HTTP 200"
+  ],
+  "NOTIFY_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /notifications → HTTP 200"
+  ],
+  "NOTIFY_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /notifications → HTTP 200; GET /notifications → HTTP 200"
+  ],
+  "OFFLINE_003": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; POST /transactions → HTTP 201; GET /transactions → HTTP 200. Khóa idempotency theo contract clientRequestId."
+  ],
+  "OFFLINE_013": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; POST /transactions → HTTP 201; GET /transactions → HTTP 200. Khóa idempotency theo contract clientRequestId."
+  ],
+  "API_SECURITY_016": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; POST /transactions → HTTP 201; GET /transactions → HTTP 200. Khóa idempotency theo contract clientRequestId."
+  ],
+  "OFFLINE_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; POST /transactions → HTTP 201; GET /transactions → HTTP 200; GET /transactions → HTTP 200; POST /transactions → HTTP 409; GET /transactions → HTTP 200"
+  ],
+  "OFFLINE_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /transactions → HTTP 201; POST /transactions → HTTP 201; POST /transactions → HTTP 201; POST /transactions → HTTP 201; POST /transactions → HTTP 201. Mô phỏng client gửi lại 5 lần sau khi mất phản hồi; xác nhận một ID."
+  ],
+  "API_SECURITY_015": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 403; GET /transactions → HTTP 200"
+  ],
+  "API_SECURITY_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /transactions → HTTP 200; POST /transactions → HTTP 400; GET /transactions → HTTP 200"
+  ],
+  "DB_INTEGRATION_014": [
+    "PASS",
+    "API localhost / PostgreSQL QA. psql localhost → exit 0. Hibernate tạo schema trên PostgreSQL QA riêng, cổng 55437."
+  ],
+  "PERMISSION_009": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /families → HTTP 201; POST /families/8/members → HTTP 201; POST /families/8/members/14/transfer-ownership → HTTP 200; GET /families/8 → HTTP 200; GET /families/8 → HTTP 200"
+  ],
+  "SUPPORT_USER_004": [
+    "PASS",
+    "API localhost / PostgreSQL QA. POST /support-tickets → HTTP 201. Dùng giới hạn 500 ký tự theo giao diện Mobile."
+  ],
+  "SUPPORT_USER_005": [
+    "FAIL",
+    "API localhost / PostgreSQL QA. POST /support-tickets → HTTP 201. POST /support-tickets: HTTP 201, cần (400, 422)"
+  ],
+  "OVERVIEW_011": [
+    "PASS",
+    "API localhost / PostgreSQL QA. GET /families/5/overview → HTTP 200"
+  ],
+  "NFR_002": [
+    "PASS",
+    "API localhost / PostgreSQL QA. . tuần tự, n=25, median=24.9 ms, p95=37.2 ms, lỗi=0; 5 worker, n=25, median=22.6 ms, p95=41.2 ms, lỗi=0"
+  ],
+  "NFR_003": [
+    "PARTIAL",
+    "tuần tự, n=25, median=24.9 ms, p95=37.2 ms, lỗi=0; 5 worker, n=25, median=22.6 ms, p95=41.2 ms, lỗi=0. Cần ngưỡng KPI được duyệt để chốt verdict."
+  ]
+}

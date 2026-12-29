@@ -1,0 +1,26 @@
+{
+  "DB_INTEGRATION_003": [
+    "PASS",
+    "PostgreSQL QA 18, cổng 55437. Ghi và đọc lại liên kết Family → Membership → Membership_permissions."
+  ],
+  "DB_INTEGRATION_011": [
+    "PASS",
+    "PostgreSQL QA 18, cổng 55437. Ghi và đọc lại liên kết Family → Membership → Membership_permissions."
+  ],
+  "DB_INTEGRATION_004": [
+    "PASS",
+    "PostgreSQL QA 18, cổng 55437. Family ID không tồn tại bị từ chối với SQLSTATE 23503; không có orphan."
+  ],
+  "DB_INTEGRATION_005": [
+    "PASS",
+    "PostgreSQL QA 18, cổng 55437. Membership trùng cặp family/person bị từ chối với SQLSTATE 23505."
+  ],
+  "DB_INTEGRATION_007": [
+    "PASS",
+    "PostgreSQL QA 18, cổng 55437. Xóa trực tiếp Family có Membership bị constraint chặn với SQLSTATE 23503, liên kết được giữ."
+  ],
+  "DB_INTEGRATION_002": [
+    "PARTIAL",
+    "PostgreSQL QA 18, cổng 55437. Transaction ghi Family rồi lỗi FK; phiên khác xác nhận không còn bản ghi dở dang. Đã xác nhận rollback ở DB. Còn cần gây lỗi qua service."
+  ]
+}

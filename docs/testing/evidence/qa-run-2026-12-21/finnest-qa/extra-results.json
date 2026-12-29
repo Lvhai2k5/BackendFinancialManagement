@@ -1,0 +1,38 @@
+{
+  "ADMIN_ACCOUNT_011": [
+    "PARTIAL",
+    "API localhost. Tài khoản QA được khóa qua API và đọc lại INACTIVE. Còn thao tác nút trên triển khai Web."
+  ],
+  "ADMIN_ACCOUNT_009": [
+    "PARTIAL",
+    "API localhost. Tài khoản QA được mở khóa qua API và đọc lại ACTIVE. Còn thao tác nút trên triển khai Web."
+  ],
+  "WEB_E2E_006": [
+    "PARTIAL",
+    "API localhost. Luồng API local đạt cả khóa/mở. Chờ tài khoản được phép đổi trạng thái trên Vercel/Render."
+  ],
+  "REG_011": [
+    "PASS",
+    "API localhost. Môi trường QA cấu hình OTP hết hạn tức thì; mã đúng bị từ chối và tài khoản không được kích hoạt."
+  ],
+  "API_SECURITY_003": [
+    "PASS",
+    "API localhost. Dùng access token do Spring QA phát hành với TTL âm. Endpoint bảo vệ trả HTTP 401."
+  ],
+  "AUTH_014": [
+    "PARTIAL",
+    "API localhost. API hồ sơ trả HTTP 401 với access token hết hạn. Còn kiểm tra client yêu cầu đăng nhập/refresh."
+  ],
+  "PROFILE_008": [
+    "PARTIAL",
+    "API localhost. API hồ sơ trả HTTP 401 với access token hết hạn. Còn kiểm tra client yêu cầu đăng nhập/refresh."
+  ],
+  "ADMIN_AUTH_005": [
+    "PARTIAL",
+    "API localhost. API Admin trả HTTP 401 với access token hết hạn. Còn kiểm tra UI xử lý token hết hạn."
+  ],
+  "FAMILY_007": [
+    "PARTIAL",
+    "API localhost. Mã mời không đổi sau khi gỡ thành viên. Thử kiểm tra vòng đời mã khi gỡ thành viên. Chưa thiết lập ca hết hạn theo thời gian."
+  ]
+}
