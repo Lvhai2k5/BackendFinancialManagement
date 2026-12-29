@@ -50,7 +50,7 @@ public final class AdminResponses {
     public record ActivityLogStats(long total, long success, long failed) {
     }
 
-    public record ChartPoint(String date, long newAccounts, long failedLogins) {
+    public record ChartPoint(String date, long newAccounts, long failedLogins, long successfulLogins) {
     }
 
     public record Dashboard(AccountStats accounts, TicketCounts tickets, long warningCategories,

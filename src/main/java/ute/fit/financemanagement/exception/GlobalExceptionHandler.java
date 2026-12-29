@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** Format lỗi thống nhất theo TECH-API.md mục 3. */
 @Slf4j
@@ -49,6 +50,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleDenied(AccessDeniedException e, HttpServletRequest req) {
         return build(HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này", req);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(
+            MaxUploadSizeExceededException e, HttpServletRequest req) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Ảnh hóa đơn không được vượt quá 5 MiB.", req);
     }
 
     @ExceptionHandler(Exception.class)

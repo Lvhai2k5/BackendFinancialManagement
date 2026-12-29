@@ -1,95 +1,118 @@
 package ute.fit.financemanagement.service.impl;
 
-import java.util.ArrayList;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.json.JsonMapper;
 import ute.fit.financemanagement.exception.ApiException;
 
-/** OpenAI-compatible Groq client. API keys are only read by the Backend. */
+/** Dịch vụ dự phòng; chỉ gọi khi có GROQ_API_KEY và Gemini tạm thời không khả dụng. */
 @Component
 public class GroqFallbackClient {
-    private static final String ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-
+    private static final Logger log = LoggerFactory.getLogger(GroqFallbackClient.class);
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     private final String apiKey;
-    private final String defaultModel;
-    private final RestClient restClient;
+    private final String model;
+    private final RestClient client;
 
     @Autowired
-    public GroqFallbackClient(
-            @Value("${app.groq.api-key:}") String apiKey,
-            @Value("${app.groq.model:qwen/qwen3.8-27b}") String model) {
-        this(apiKey, model, RestClient.builder().build());
-    }
-
-    public GroqFallbackClient(String apiKey, String model, RestClient restClient) {
+    public GroqFallbackClient(@Value("${app.groq.api-key:}") String apiKey,
+                              @Value("${app.groq.model:qwen/qwen3.8-27b}") String model,
+                              @Value("${app.groq.timeout-seconds:15}") int timeoutSeconds) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.defaultModel = model == null || model.isBlank() ? "qwen/qwen3.8-27b" : model;
-        this.restClient = restClient;
+        this.model = model;
+        var factory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
+        this.client = RestClient.builder().requestFactory(factory).build();
     }
 
-    public boolean isConfigured() {
+    boolean isConfigured() {
         return !apiKey.isEmpty();
     }
 
-    public String generate(String systemPrompt, List<Map<String, Object>> userParts,
-            Map<String, Object> jsonSchema) {
-        return generateWithModel(defaultModel, systemPrompt, userParts, jsonSchema);
+    GroqFallbackClient(String apiKey, String model, RestClient client) {
+        this.apiKey = apiKey;
+        this.model = model;
+        this.client = client;
     }
 
-    public String generateWithModel(String model, String systemPrompt,
-            List<Map<String, Object>> userParts, Map<String, Object> jsonSchema) {
-        if (!isConfigured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Groq chưa được cấu hình.");
-        }
-        List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", systemPrompt));
-        messages.add(Map.of("role", "user", "content", toOpenAiContent(userParts)));
-        Map<String, Object> body = Map.of(
-                "model", model,
-                "messages", messages,
-                "temperature", 0,
-                "response_format", Map.of("type", "json_schema", "json_schema",
-                        Map.of("name", "finnest_response", "strict", true, "schema", jsonSchema)));
+    String generate(String systemPrompt, List<Map<String, Object>> userParts, Map<String, Object> schema) {
+        return generateWithModel(model, systemPrompt, userParts, schema);
+    }
+
+    String generateWithModel(String selectedModel, String systemPrompt, List<Map<String, Object>> userParts,
+                             Map<String, Object> schema) {
+        List<Map<String, Object>> content = userParts.stream().map(part -> {
+            if (part.containsKey("text")) {
+                return Map.<String, Object>of("type", "text", "text", part.get("text"));
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, String> image = (Map<String, String>) part.get("inlineData");
+            return Map.<String, Object>of("type", "image_url", "image_url", Map.of("url",
+                    "data:" + image.get("mimeType") + ";base64," + image.get("data")));
+        }).toList();
+        var body = Map.of("model", selectedModel, "temperature", 0,
+                "messages", List.of(
+                        Map.of("role", "system", "content", systemPrompt),
+                        Map.of("role", "user", "content", content)),
+                "response_format", Map.of("type", "json_schema", "json_schema", Map.of(
+                        "name", "recognition_result", "strict", true, "schema", toJsonSchema(schema))));
         try {
-            Map<String, Object> response = restClient.post().uri(ENDPOINT)
-                    .header("Authorization", "Bearer " + apiKey)
-                    .body(body)
-                    .retrieve()
+            Map<String, Object> response = client.post().uri("https://api.groq.com/openai/v1/chat/completions")
+                    .headers(headers -> headers.setBearerAuth(apiKey)).body(body).retrieve()
                     .body(new ParameterizedTypeReference<>() { });
-            Object choicesValue = response == null ? null : response.get("choices");
-            if (choicesValue instanceof List<?> choices && !choices.isEmpty()
-                    && choices.getFirst() instanceof Map<?, ?> choice
-                    && choice.get("message") instanceof Map<?, ?> message
-                    && message.get("content") instanceof String content && !content.isBlank()) {
-                return content;
+            @SuppressWarnings("unchecked")
+            var choices = (List<Map<String, Object>>) response.get("choices");
+            @SuppressWarnings("unchecked")
+            var message = (Map<String, Object>) choices.get(0).get("message");
+            Object text = message.get("content");
+            if (text instanceof String result && JSON.readTree(result).isObject()) {
+                return result;
             }
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "Groq trả về dữ liệu không hợp lệ.");
-        } catch (RestClientException exception) {
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "Không gọi được Groq.");
+        } catch (RuntimeException e) {
+            log.warn("Groq {} không xử lý được yêu cầu ({})", selectedModel, e.getClass().getSimpleName());
         }
+        throw new ApiException(HttpStatus.BAD_GATEWAY,
+                "Dịch vụ nhận diện tạm thời không khả dụng, vui lòng thử lại hoặc nhập thủ công.");
     }
 
-    private static Object toOpenAiContent(List<Map<String, Object>> parts) {
-        List<Map<String, Object>> content = new ArrayList<>();
-        StringBuilder text = new StringBuilder();
-        for (Map<String, Object> part : parts) {
-            Object textPart = part.get("text");
-            if (textPart instanceof String value) text.append(value);
-            Object inline = part.get("inlineData");
-            if (inline instanceof Map<?, ?> image && image.get("data") instanceof String data) {
-                String mime = image.get("mimeType") instanceof String value ? value : "image/jpeg";
-                content.add(Map.of("type", "image_url", "image_url",
-                        Map.of("url", "data:" + mime + ";base64," + data)));
+    private static Map<String, Object> toJsonSchema(Map<String, Object> schema) {
+        Map<String, Object> converted = new HashMap<>();
+        for (var entry : schema.entrySet()) {
+            switch (entry.getKey()) {
+                case "nullable" -> { }
+                case "type" -> {
+                    String type = entry.getValue().toString().toLowerCase(Locale.ROOT);
+                    converted.put("type", Boolean.TRUE.equals(schema.get("nullable")) ? List.of(type, "null") : type);
+                    if ("object".equals(type)) {
+                        converted.put("additionalProperties", false);
+                    }
+                }
+                case "properties" -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Map<String, Object>> properties = (Map<String, Map<String, Object>>) entry.getValue();
+                    Map<String, Object> convertedProperties = new HashMap<>();
+                    properties.forEach((key, value) -> convertedProperties.put(key, toJsonSchema(value)));
+                    converted.put("properties", convertedProperties);
+                    converted.put("required", List.copyOf(properties.keySet()));
+                }
+                case "required" -> { }
+                default -> converted.put(entry.getKey(), entry.getValue());
             }
         }
-        if (!text.isEmpty()) content.add(Map.of("type", "text", "text", text.toString()));
-        return content;
+        return converted;
     }
 }

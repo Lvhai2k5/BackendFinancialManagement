@@ -4,9 +4,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import ute.fit.financemanagement.dto.response.ReceiptOcrResponse;
@@ -30,8 +30,10 @@ public class VisionController {
         return visionScanService.scanItem(request, CurrentUser.get().personId());
     }
 
+    /** Trích xuất gợi ý từ ảnh hóa đơn; không tạo giao dịch tại endpoint này. */
     @PostMapping(value = "/scan-receipt", consumes = "multipart/form-data")
-    public ReceiptOcrResponse scanReceipt(@RequestParam Long familyId,
+    public ReceiptOcrResponse scanReceipt(
+            @RequestParam Long familyId,
             @RequestPart("receipt") MultipartFile receipt) {
         return receiptOcrService.scan(familyId, receipt, CurrentUser.get().personId());
     }

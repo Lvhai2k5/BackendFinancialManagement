@@ -1,6 +1,7 @@
 package ute.fit.financemanagement.repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findByFinancialCategoryIdInAndTransactionStatusIn(
             Collection<Long> categoryIds, Collection<TransactionStatus> statuses);
+
+    List<Transaction> findByFinancialCategoryIdInAndTransactionStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            Collection<Long> categoryIds, TransactionStatus status, LocalDateTime start, LocalDateTime end);
 
     List<Transaction> findTop10ByFinancialCategoryIdInAndTransactionStatusOrderByCreatedAtDescTransactionIdDesc(
             Collection<Long> categoryIds, TransactionStatus status);

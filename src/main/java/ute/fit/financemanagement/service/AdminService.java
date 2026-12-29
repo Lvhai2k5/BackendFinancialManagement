@@ -23,7 +23,7 @@ public interface AdminService {
     PageResponse<AccountSummary> listAccounts(String keyword, AccountRole role, AccountStatus status,
                                               int page, int size);
 
-    AccountStats accountStats();
+    AccountStats accountStats(String keyword);
 
     AccountSummary lockAccount(Long accountId, String ip);
 

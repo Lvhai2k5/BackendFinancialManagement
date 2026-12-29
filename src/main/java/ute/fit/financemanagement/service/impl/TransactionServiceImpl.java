@@ -135,7 +135,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .createdPersonId(personId)
                 .clientRequestId(request.clientRequestId())
                 // Nhập thủ công: dữ liệu gốc chính là nội dung người dùng đã nhập, giữ làm bằng chứng.
-                .rawData(request.content());
+                .rawData(request.rawData() == null || request.rawData().isBlank()
+                        ? request.content().trim()
+                        : request.rawData().trim());
         if (request.occurredAt() != null) {
             transaction.createdAt(request.occurredAt());
         }
@@ -180,7 +182,10 @@ public class TransactionServiceImpl implements TransactionService {
         return Objects.equals(previous.getFinancialCategoryId(), request.financialCategoryId())
                 && Objects.equals(previous.getContent(), request.content().trim())
                 && previous.getAmount().compareTo(request.amount().setScale(3, RoundingMode.HALF_UP)) == 0
-                && previous.getTransactionType() == request.transactionType();
+                && previous.getTransactionType() == request.transactionType()
+                && Objects.equals(previous.getRawData(), request.rawData() == null || request.rawData().isBlank()
+                        ? request.content().trim()
+                        : request.rawData().trim());
     }
 
     private FinancialCategory requireCategory(Long categoryId) {

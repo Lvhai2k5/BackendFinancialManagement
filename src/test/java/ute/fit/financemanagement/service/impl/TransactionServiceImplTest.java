@@ -147,7 +147,7 @@ class TransactionServiceImplTest {
     @Test
     void offlineRequestForDifferentPersonIsRejectedBeforeRepositoryAccess() {
         var request = new TransactionRequests.Create(CATEGORY_ID, "Ăn trưa", new BigDecimal("10"),
-                TransactionType.EXPENSE, UUID.randomUUID(), null, PERSON_ID + 1);
+                TransactionType.EXPENSE, UUID.randomUUID(), null, PERSON_ID + 1, null);
 
         assertThatThrownBy(() -> service.create(request, PERSON_ID))
                 .isInstanceOf(ApiException.class);
@@ -159,7 +159,7 @@ class TransactionServiceImplTest {
     void offlineRetryWithSameKeyAndPayloadReturnsPreviousTransaction() {
         UUID key = UUID.randomUUID();
         Transaction previous = Transaction.builder().transactionId(31L).financialCategoryId(CATEGORY_ID)
-                .content("Ăn trưa").amount(new BigDecimal("10.000")).transactionType(TransactionType.EXPENSE)
+                .content("Ăn trưa").rawData("Ăn trưa").amount(new BigDecimal("10.000")).transactionType(TransactionType.EXPENSE)
                 .transactionStatus(TransactionStatus.APPROVED).createdPersonId(PERSON_ID).clientRequestId(key).build();
         when(categoryRepository.findFamilyId(CATEGORY_ID)).thenReturn(Optional.of(FAMILY_ID));
         when(familyRepository.findForUpdate(FAMILY_ID)).thenReturn(Optional.of(family));
@@ -185,7 +185,7 @@ class TransactionServiceImplTest {
     void offlineRetryWithSameKeyAndDifferentPayloadReturnsConflict() {
         UUID key = UUID.randomUUID();
         Transaction previous = Transaction.builder().transactionId(31L).financialCategoryId(CATEGORY_ID)
-                .content("Ăn sáng").amount(new BigDecimal("10.000")).transactionType(TransactionType.EXPENSE)
+                .content("Ăn sáng").rawData("Ăn sáng").amount(new BigDecimal("10.000")).transactionType(TransactionType.EXPENSE)
                 .transactionStatus(TransactionStatus.APPROVED).createdPersonId(PERSON_ID).clientRequestId(key).build();
         when(categoryRepository.findFamilyId(CATEGORY_ID)).thenReturn(Optional.of(FAMILY_ID));
         when(familyRepository.findForUpdate(FAMILY_ID)).thenReturn(Optional.of(family));
@@ -263,11 +263,11 @@ class TransactionServiceImplTest {
 
     private TransactionRequests.Create requestWithKey(String amount, TransactionType type, UUID key) {
         return new TransactionRequests.Create(CATEGORY_ID, " Ăn trưa ", new BigDecimal(amount), type,
-                key, null, null);
+                key, null, null, null);
     }
 
     private TransactionRequests.Create request(String amount, TransactionType type) {
         return new TransactionRequests.Create(CATEGORY_ID, " Ăn trưa ", new BigDecimal(amount),
-                type, null, null, null);
+                type, null, null, null, null);
     }
 }

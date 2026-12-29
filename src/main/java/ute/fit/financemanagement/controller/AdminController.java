@@ -63,8 +63,8 @@ public class AdminController {
 
     @GetMapping("/accounts/stats")
     @Operation(summary = "Lấy thống kê tài khoản")
-    public AccountStats accountStats() {
-        return adminService.accountStats();
+    public AccountStats accountStats(@RequestParam(required = false) String keyword) {
+        return adminService.accountStats(keyword);
     }
 
     @PatchMapping("/accounts/{accountId}/lock")
