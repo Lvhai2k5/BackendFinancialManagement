@@ -17,6 +17,8 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import ute.fit.financemanagement.exception.ApiException;
 import ute.fit.financemanagement.service.GeminiClient;
 
@@ -27,6 +29,7 @@ public class GeminiClientImpl implements GeminiClient {
     private static final String BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
     private static final Logger log = LoggerFactory.getLogger(GeminiClientImpl.class);
     private static final int MAX_ATTEMPTS = 2;
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final String apiKey;
     private final String model;
@@ -77,9 +80,14 @@ public class GeminiClientImpl implements GeminiClient {
                         Map<String, Object> jsonSchema) {
         if (fallback.isConfigured()) {
             try {
-                return fallback.generate(systemPrompt, userParts, jsonSchema);
+                String result = fallback.generate(systemPrompt, userParts, jsonSchema);
+                boolean image = userParts.stream().anyMatch(part -> part.containsKey("inlineData"));
+                if (!image || apiKey.isEmpty() || hasRecognizedItem(result)) {
+                    return result;
+                }
+                log.info("Groq không trả về tên vật phẩm, thử nhận diện bằng Gemini");
             } catch (ApiException e) {
-                log.warn("Groq kh?ng kh? d?ng, chuy?n sang Gemini");
+                log.warn("Groq không khả dụng, chuyển sang Gemini");
                 if (apiKey.isEmpty()) {
                     throw e;
                 }
@@ -136,6 +144,17 @@ public class GeminiClientImpl implements GeminiClient {
                         "Không kết nối được dịch vụ nhận diện, vui lòng thử lại hoặc nhập thủ công.");
             }
         }
+    }
+
+    private static boolean hasRecognizedItem(String json) {
+        JsonNode root = JSON.readTree(json);
+        JsonNode items = root.path("items");
+        for (JsonNode item : items.isArray() ? items : List.of(root)) {
+            if (!item.path("itemName").asString("").isBlank()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String abbreviate(String text) {

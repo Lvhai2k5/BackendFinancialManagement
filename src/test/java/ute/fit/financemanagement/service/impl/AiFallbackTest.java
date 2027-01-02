@@ -65,6 +65,25 @@ class AiFallbackTest {
     }
 
     @Test
+    void emptyImageResultFallsBackToGemini() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent"))
+                .andRespond(withSuccess("""
+                        {"candidates":[{"content":{"parts":[{"text":"{\\"items\\":[{\\"itemName\\":\\"Dây cáp\\"}]}"}]}}]}
+                        """, MediaType.APPLICATION_JSON));
+        GroqFallbackClient groq = mock(GroqFallbackClient.class);
+        when(groq.isConfigured()).thenReturn(true);
+        when(groq.generate(eq("prompt"), any(), eq(SCHEMA)))
+                .thenReturn("{\"items\":[]}");
+        var client = new GeminiClientImpl("key", builder.build(), groq);
+
+        assertThat(client.generateJsonFromImage("prompt", "image/jpeg", "YWJj", SCHEMA))
+                .contains("Dây cáp");
+        server.verify();
+    }
+
+    @Test
     void groqConvertsImageAndReturnsJson() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -72,11 +91,16 @@ class AiFallbackTest {
                 .andExpect(header("Authorization", "Bearer test-key"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data:image/jpeg;base64,YWJj")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("json_schema")))
+                .andExpect(jsonPath("$.response_format.json_schema.schema.properties.items.items.type").value("object"))
+                .andExpect(jsonPath("$.response_format.json_schema.schema.properties.items.items.additionalProperties").value(false))
                 .andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"itemName\\\":\\\"Sữa\\\"}\"}}]}", MediaType.APPLICATION_JSON));
         var client = new GroqFallbackClient("test-key", "qwen/qwen3.8-27b", builder.build());
 
+        var schema = Map.<String, Object>of("type", "OBJECT", "properties",
+                Map.of("items", Map.of("type", "ARRAY", "items",
+                        Map.of("type", "OBJECT", "properties", Map.of("itemName", Map.of("type", "STRING"))))));
         assertThat(client.generate("Nhận diện ảnh", List.of(
-                Map.of("inlineData", Map.of("mimeType", "image/jpeg", "data", "YWJj"))), SCHEMA))
+                Map.of("inlineData", Map.of("mimeType", "image/jpeg", "data", "YWJj"))), schema))
                 .isEqualTo("{\"itemName\":\"Sữa\"}");
         server.verify();
     }
