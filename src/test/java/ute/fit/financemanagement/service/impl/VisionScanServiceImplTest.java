@@ -76,6 +76,23 @@ class VisionScanServiceImplTest {
     }
 
     @Test
+    void multipleItems_keepAllSuggestionsAndValidateEachCategory() {
+        geminiReturns("""
+                {"items": [
+                    {"itemName":"Chuột","categoryId":999},
+                    {"itemName":"Dây cáp","categoryId":11},
+                    {"itemName":null,"categoryId":10}
+                ]}
+                """);
+
+        VoiceResponses.Parsed result = service.scanItem(REQUEST, PERSON_ID);
+        assertThat(result.content()).isEqualTo("Chuột");
+        assertThat(result.items()).extracting(VoiceResponses.Item::content)
+                .containsExactly("Chuột", "Dây cáp");
+        assertThat(result.items()).allMatch(item -> item.amount() == null && item.financialCategoryId() == null);
+    }
+
+    @Test
     void scanItem_recognizedItem_returnsNameWithoutAmount() {
         geminiReturns("{\"itemName\":\"Ly cà phê\",\"categoryId\":10}");
 
