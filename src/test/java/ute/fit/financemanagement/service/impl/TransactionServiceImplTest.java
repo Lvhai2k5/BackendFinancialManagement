@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,11 +70,12 @@ class TransactionServiceImplTest {
         when(category.getFamilyId()).thenReturn(FAMILY_ID);
         when(category.getName()).thenReturn("Ăn uống");
         when(category.getAmountOfApproval()).thenReturn(new BigDecimal("1000.000"));
+        when(category.getInitialBalance()).thenReturn(BigDecimal.ZERO);
     }
 
     private void stubAuthorizedCategory() {
         when(categoryRepository.findFamilyId(CATEGORY_ID)).thenReturn(Optional.of(FAMILY_ID));
-        when(access.requireFamily(FAMILY_ID)).thenReturn(family);
+        when(familyRepository.findForUpdate(FAMILY_ID)).thenReturn(Optional.of(family));
         when(access.requireMember(family, PERSON_ID)).thenReturn(membership);
         when(access.canWrite(membership)).thenReturn(true);
         when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
@@ -84,6 +87,74 @@ class TransactionServiceImplTest {
                 .thenReturn(java.util.List.of(Person.builder().personId(PERSON_ID).name("An").build()));
         when(transactionRepository.save(any(Transaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void rejectsExpenseAboveRemainingLimitBeforeSaving() {
+        stubAuthorizedCategory();
+        when(category.getFinancialCategoryId()).thenReturn(CATEGORY_ID);
+        when(category.getInitialBalance()).thenReturn(new BigDecimal("1000000"));
+        when(transactionRepository.sumAmount(List.of(CATEGORY_ID), TransactionType.EXPENSE, TransactionStatus.APPROVED))
+                .thenReturn(new BigDecimal("900000"));
+        assertThatThrownBy(() -> service.create(request("100001", TransactionType.EXPENSE), PERSON_ID))
+                .isInstanceOf(ApiException.class).hasMessageContaining("Không thể lưu").hasMessageContaining("100.000 đ");
+        verify(transactionRepository, never()).save(any(Transaction.class));
+        verifyNoInteractions(activityAudit);
+    }
+
+    @Test
+    void exactRemainingLimitIsAllowedInCurrentCycle() {
+        stubAuthorizedActiveCategory();
+        stubSavedResponse();
+        var start = LocalDateTime.of(2027, 1, 1, 0, 0);
+        when(family.budgetStart()).thenReturn(start);
+        when(category.getInitialBalance()).thenReturn(new BigDecimal("1000"));
+        when(transactionRepository.sumAmountSince(List.of(CATEGORY_ID), TransactionType.EXPENSE,
+                TransactionStatus.APPROVED, start)).thenReturn(new BigDecimal("500"));
+        var result = service.create(request("500", TransactionType.EXPENSE), PERSON_ID);
+        assertThat(result.status()).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void delayedExpenseUsesOriginalCycle() {
+        stubAuthorizedCategory();
+        when(category.getFinancialCategoryId()).thenReturn(CATEGORY_ID);
+        when(category.getInitialBalance()).thenReturn(new BigDecimal("1000"));
+        var start = LocalDateTime.of(2027, 2, 1, 0, 0);
+        var earlier = start.minusMonths(1);
+        var date = start.minusDays(1);
+        when(family.budgetStart()).thenReturn(start);
+        when(family.pastBudgetPeriod(date)).thenReturn(new Family.BudgetPeriod(earlier, start));
+        when(transactionRepository.sumAmountInPeriod(List.of(CATEGORY_ID), TransactionType.EXPENSE,
+                TransactionStatus.APPROVED, earlier, start)).thenReturn(new BigDecimal("950"));
+        var request = new TransactionRequests.Create(CATEGORY_ID, "Ăn trưa", new BigDecimal("51"),
+                TransactionType.EXPENSE, UUID.randomUUID(), date, PERSON_ID, null);
+        assertThatThrownBy(() -> service.create(request, PERSON_ID))
+                .isInstanceOf(ApiException.class).hasMessageContaining("50 đ");
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void incomeIsNotLimitedBySpendingCap() {
+        stubAuthorizedCategory();
+        stubDecisionResponse();
+        var result = service.create(request("1000000", TransactionType.INCOME), PERSON_ID);
+        assertThat(result.status()).isEqualTo("APPROVED");
+        verify(transactionRepository, never()).sumAmount(any(), any(), any());
+    }
+
+    @Test
+    void approvalChecksRemainingLimitAgain() {
+        Transaction pending = pendingTransaction(44L);
+        stubDecision(pending, true);
+        when(category.getFinancialCategoryId()).thenReturn(CATEGORY_ID);
+        when(category.getInitialBalance()).thenReturn(new BigDecimal("1000"));
+        when(transactionRepository.sumAmount(List.of(CATEGORY_ID), TransactionType.EXPENSE, TransactionStatus.APPROVED))
+                .thenReturn(BigDecimal.ONE);
+        assertThatThrownBy(() -> service.approve(44L, PERSON_ID))
+                .isInstanceOf(ApiException.class).hasMessageContaining("vượt hạn mức");
+        assertThat(pending.getTransactionStatus()).isEqualTo(TransactionStatus.PENDING);
+        verify(transactionRepository, never()).save(any(Transaction.class));
     }
 
     @Test
@@ -217,6 +288,7 @@ class TransactionServiceImplTest {
     @Test
     void authorizedOwnerApprovesPendingTransactionAndPersistsDecision() {
         Transaction pending = pendingTransaction(42L);
+        when(category.getInitialBalance()).thenReturn(BigDecimal.ZERO);
         stubDecision(pending, true);
         stubDecisionResponse();
 
@@ -242,7 +314,7 @@ class TransactionServiceImplTest {
         when(transactionRepository.findById(transaction.getTransactionId())).thenReturn(Optional.of(transaction));
         when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
         when(category.getFamilyId()).thenReturn(FAMILY_ID);
-        when(access.requireFamily(FAMILY_ID)).thenReturn(family);
+        when(familyRepository.findForUpdate(FAMILY_ID)).thenReturn(Optional.of(family));
         when(access.requireMember(family, PERSON_ID)).thenReturn(membership);
         when(access.canApprove(membership)).thenReturn(canApprove);
     }

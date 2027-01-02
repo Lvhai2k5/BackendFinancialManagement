@@ -2,6 +2,10 @@ package ute.fit.financemanagement.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,10 +96,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         Long familyId = categoryRepository.findFamilyId(request.financialCategoryId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy danh mục tài chính"));
-        Family family = request.clientRequestId() == null
-                ? access.requireFamily(familyId)
-                : familyRepository.findForUpdate(familyId)
-                        .orElseThrow(() -> ApiException.notFound("Không tìm thấy gia đình"));
+        Family family = lockFamily(familyId);
         Membership membership = access.requireMember(family, personId);
         if (!access.canWrite(membership)) {
             throw ApiException.forbidden("Bạn không có quyền ghi giao dịch trong gia đình này");
@@ -120,6 +121,9 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         BigDecimal amount = request.amount().setScale(3, RoundingMode.HALF_UP);
+        if (request.transactionType() == TransactionType.EXPENSE) {
+            checkSpendingLimit(family, category, amount, request.occurredAt());
+        }
         // Chi vượt ngưỡng cần duyệt của hũ (Threshold Approve) -> chờ Chủ hộ duyệt.
         boolean needApproval = request.transactionType() == TransactionType.EXPENSE
                 && category.getAmountOfApproval().signum() > 0
@@ -163,11 +167,14 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy giao dịch"));
         FinancialCategory category = requireCategory(tx.getFinancialCategoryId());
-        Family family = access.requireFamily(category.getFamilyId());
+        Family family = lockFamily(category.getFamilyId());
         if (!access.canApprove(access.requireMember(family, personId))) {
             throw ApiException.forbidden("Bạn không có quyền duyệt giao dịch");
         }
         if (approve) {
+            if (tx.getTransactionType() == TransactionType.EXPENSE) {
+                checkSpendingLimit(family, category, tx.getAmount(), tx.getCreatedAt());
+            }
             tx.approveTransaction();
         } else {
             tx.rejectTransaction();
@@ -176,6 +183,40 @@ public class TransactionServiceImpl implements TransactionService {
         activityAudit.record(ActionType.MODIFY, personId,
                 (approve ? "Duyệt" : "Từ chối") + " giao dịch " + tx.getTransactionId());
         return toResponses(List.of(tx), List.of(category)).get(0);
+    }
+
+    private Family lockFamily(Long familyId) {
+        // Serialize writes and approvals against the same family budget.
+        return familyRepository.findForUpdate(familyId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy gia đình"));
+    }
+
+    private void checkSpendingLimit(Family family, FinancialCategory category, BigDecimal amount,
+                                    LocalDateTime occurredAt) {
+        BigDecimal limit = category.getInitialBalance();
+        if (limit.signum() == 0) {
+            return;
+        }
+        List<Long> ids = List.of(category.getFinancialCategoryId());
+        LocalDateTime start = family.budgetStart();
+        BigDecimal spent;
+        if (start == null) {
+            spent = transactionRepository.sumAmount(ids, TransactionType.EXPENSE, TransactionStatus.APPROVED);
+        } else if (occurredAt != null && occurredAt.isBefore(start)) {
+            // A delayed offline transaction or approval belongs to its original period.
+            Family.BudgetPeriod period = family.pastBudgetPeriod(occurredAt);
+            spent = transactionRepository.sumAmountInPeriod(ids, TransactionType.EXPENSE,
+                    TransactionStatus.APPROVED, period.start(), period.end());
+        } else {
+            spent = transactionRepository.sumAmountSince(ids, TransactionType.EXPENSE,
+                    TransactionStatus.APPROVED, start);
+        }
+        BigDecimal remaining = limit.subtract(spent).max(BigDecimal.ZERO);
+        if (amount.compareTo(remaining) > 0) {
+            DecimalFormat money = new DecimalFormat("#,##0.###", DecimalFormatSymbols.getInstance(Locale.GERMANY));
+            throw ApiException.conflict("Không thể lưu giao dịch. Khoản chi vượt hạn mức danh mục. "
+                    + "Hạn mức còn lại: " + money.format(remaining) + " đ.");
+        }
     }
 
     private boolean sameRequest(Transaction previous, TransactionRequests.Create request) {
