@@ -27,6 +27,7 @@ public final class FamilyResponses {
     public record Detail(Long familyId, String code, String name, String myRole,
                          BigDecimal totalBudget, double budgetGrowthPercent, String foundedLabel,
                          List<Member> members, List<Category> categories,
-                         BigDecimal totalIncome, BigDecimal totalExpense, List<String> myPermissions) {
+                         BigDecimal totalIncome, BigDecimal totalExpense, List<String> myPermissions,
+                         Integer monthlyResetDay, java.time.LocalDate nextResetDate) {
     }
 }

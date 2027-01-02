@@ -32,6 +32,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     @Query("select coalesce(sum(t.amount), 0) from Transaction t "
             + "where t.financialCategoryId in :ids and t.transactionType = :type "
+            + "and t.transactionStatus = :status and t.createdAt >= :start")
+    BigDecimal sumAmountSince(@Param("ids") Collection<Long> categoryIds,
+                              @Param("type") TransactionType type,
+                              @Param("status") TransactionStatus status,
+                              @Param("start") LocalDateTime start);
+
+    @Query("select coalesce(sum(t.amount), 0) from Transaction t "
+            + "where t.financialCategoryId in :ids and t.transactionType = :type "
             + "and t.transactionStatus = :status")
     BigDecimal sumAmount(@Param("ids") Collection<Long> categoryIds,
                          @Param("type") TransactionType type,

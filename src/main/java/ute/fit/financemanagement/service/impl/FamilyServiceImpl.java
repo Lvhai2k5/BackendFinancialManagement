@@ -2,6 +2,7 @@ package ute.fit.financemanagement.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -85,17 +86,14 @@ public class FamilyServiceImpl implements FamilyService {
         List<FinancialCategory> categories = categoryRepository
                 .findByFamilyIdOrderByFinancialCategoryId(familyId);
         List<Long> categoryIds = ids(categories);
-        BigDecimal income = categoryIds.isEmpty() ? BigDecimal.ZERO
-                : transactionRepository.sumAmount(categoryIds, TransactionType.INCOME,
-                        TransactionStatus.APPROVED);
-        BigDecimal expense = categoryIds.isEmpty() ? BigDecimal.ZERO
-                : transactionRepository.sumAmount(categoryIds, TransactionType.EXPENSE,
-                        TransactionStatus.APPROVED);
+        LocalDateTime start = family.budgetStart();
+        BigDecimal income = sum(categoryIds, TransactionType.INCOME, start);
+        BigDecimal expense = sum(categoryIds, TransactionType.EXPENSE, start);
         BigDecimal initialBalance = categories.stream().map(FinancialCategory::getInitialBalance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<OverviewResponse.CategoryProgress> progress = categories.stream().map(category -> {
-            BigDecimal spent = spent(category.getFinancialCategoryId());
+            BigDecimal spent = spent(category.getFinancialCategoryId(), start);
             BigDecimal limit = category.getInitialBalance();
             BigDecimal percent = limit.signum() == 0 ? BigDecimal.ZERO
                     : spent.multiply(BigDecimal.valueOf(100))
@@ -114,6 +112,17 @@ public class FamilyServiceImpl implements FamilyService {
                                 categoryIds, TransactionStatus.APPROVED), categories);
         return new OverviewResponse(familyId, initialBalance.add(income).subtract(expense),
                 income, expense, progress, recent);
+    }
+
+    @Override
+    @Transactional
+    public FamilyResponses.Detail updateMonthlyReset(Long familyId, FamilyRequests.UpdateMonthlyReset request,
+                                                     Long personId) {
+        Family family = familyRepository.findForUpdate(familyId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy gia đình"));
+        access.requireOwner(family, personId);
+        family.configureMonthlyReset(request.day(), Family.budgetToday());
+        return detailOf(family, personId);
     }
 
     @Override
@@ -257,23 +266,25 @@ public class FamilyServiceImpl implements FamilyService {
     public FamilyResponses.Category updateThreshold(Long categoryId, FamilyRequests.UpdateThreshold request,
                                                     Long personId) {
         FinancialCategory category = requireCategoryAsOwner(categoryId, personId);
+        LocalDateTime start = access.requireFamily(category.getFamilyId()).budgetStart();
         category.modifyThreshold(money(request.amountOfWarning()), money(request.amountOfEmergency()),
                 money(request.amountOfApproval()));
         categoryRepository.save(category);
-        return categoryResponse(category, spent(category.getFinancialCategoryId()), 0);
+        return categoryResponse(category, spent(category.getFinancialCategoryId(), start), 0);
     }
 
     @Override
     @Transactional
     public FamilyResponses.Category setLocked(Long categoryId, boolean locked, Long personId) {
         FinancialCategory category = requireCategoryAsOwner(categoryId, personId);
+        LocalDateTime start = access.requireFamily(category.getFamilyId()).budgetStart();
         if (locked) {
             category.lockCategory();
         } else {
             category.unlockCategory();
         }
         categoryRepository.save(category);
-        return categoryResponse(category, spent(category.getFinancialCategoryId()), 0);
+        return categoryResponse(category, spent(category.getFinancialCategoryId(), start), 0);
     }
 
     // ---------- helpers ----------
@@ -289,17 +300,16 @@ public class FamilyServiceImpl implements FamilyService {
         List<FinancialCategory> categories = categoryRepository
                 .findByFamilyIdOrderByFinancialCategoryId(family.getFamilyId());
         return new FamilyResponses.Summary(family.getFamilyId(), code(family), family.getName(),
-                roleOf(family, personId), totalBudget(categories), categories.size(), members(family));
+                roleOf(family, personId), totalBudget(family, categories), categories.size(), members(family));
     }
 
     private FamilyResponses.Detail detailOf(Family family, Long personId) {
         List<FinancialCategory> categories = categoryRepository
                 .findByFamilyIdOrderByFinancialCategoryId(family.getFamilyId());
         List<Long> ids = ids(categories);
-        BigDecimal income = ids.isEmpty() ? BigDecimal.ZERO
-                : transactionRepository.sumAmount(ids, TransactionType.INCOME, TransactionStatus.APPROVED);
-        BigDecimal expense = ids.isEmpty() ? BigDecimal.ZERO
-                : transactionRepository.sumAmount(ids, TransactionType.EXPENSE, TransactionStatus.APPROVED);
+        LocalDateTime start = family.budgetStart();
+        BigDecimal income = sum(ids, TransactionType.INCOME, start);
+        BigDecimal expense = sum(ids, TransactionType.EXPENSE, start);
 
         BigDecimal totalLimit = categories.stream().map(FinancialCategory::getInitialBalance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -308,12 +318,13 @@ public class FamilyServiceImpl implements FamilyService {
             int percent = totalLimit.signum() == 0 ? 0
                     : c.getInitialBalance().multiply(BigDecimal.valueOf(100))
                     .divide(totalLimit, 0, RoundingMode.HALF_UP).intValue();
-            categoryResponses.add(categoryResponse(c, spent(c.getFinancialCategoryId()), percent));
+            categoryResponses.add(categoryResponse(c, spent(c.getFinancialCategoryId(), start), percent));
         }
         return new FamilyResponses.Detail(family.getFamilyId(), code(family), family.getName(),
                 roleOf(family, personId), totalLimit.add(income).subtract(expense), 0.0, "",
                 members(family), categoryResponses, income, expense,
-                access.requireMember(family, personId).getPermissions().stream().map(Enum::name).toList());
+                access.requireMember(family, personId).getPermissions().stream().map(Enum::name).toList(),
+                family.getMonthlyResetDay(), family.nextResetDate(Family.budgetToday()));
     }
 
     private FamilyResponses.Category categoryResponse(FinancialCategory c, BigDecimal spent, int percent) {
@@ -341,21 +352,27 @@ public class FamilyServiceImpl implements FamilyService {
         }).toList();
     }
 
-    private BigDecimal spent(Long categoryId) {
-        return transactionRepository.sumAmount(List.of(categoryId), TransactionType.EXPENSE,
-                TransactionStatus.APPROVED);
+    private BigDecimal sum(List<Long> ids, TransactionType type, LocalDateTime start) {
+        if (ids.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return start == null
+                ? transactionRepository.sumAmount(ids, type, TransactionStatus.APPROVED)
+                : transactionRepository.sumAmountSince(ids, type, TransactionStatus.APPROVED, start);
     }
 
-    private BigDecimal totalBudget(List<FinancialCategory> categories) {
+    private BigDecimal spent(Long categoryId, LocalDateTime start) {
+        return sum(List.of(categoryId), TransactionType.EXPENSE, start);
+    }
+
+    private BigDecimal totalBudget(Family family, List<FinancialCategory> categories) {
         List<Long> ids = ids(categories);
+        LocalDateTime start = family.budgetStart();
         BigDecimal limit = categories.stream().map(FinancialCategory::getInitialBalance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (ids.isEmpty()) {
-            return limit;
-        }
         return limit
-                .add(transactionRepository.sumAmount(ids, TransactionType.INCOME, TransactionStatus.APPROVED))
-                .subtract(transactionRepository.sumAmount(ids, TransactionType.EXPENSE, TransactionStatus.APPROVED));
+                .add(sum(ids, TransactionType.INCOME, start))
+                .subtract(sum(ids, TransactionType.EXPENSE, start));
     }
 
     private List<FamilyResponses.Member> members(Family family) {

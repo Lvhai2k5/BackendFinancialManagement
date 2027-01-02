@@ -1,9 +1,14 @@
 package ute.fit.financemanagement.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
@@ -33,6 +38,12 @@ public class Family {
     @Column(nullable = false)
     private String name;
 
+    private static final ZoneId BUDGET_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private Integer monthlyResetDay;
+    private LocalDate firstResetDate;
+    private LocalDate previousResetDate;
+
     private UUID inviteVersion = UUID.randomUUID();
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -53,6 +64,52 @@ public class Family {
             throw new IllegalArgumentException("Gia đình phải có Owner");
         }
         return new Family(name, ownerPersonId);
+    }
+
+    /** Lịch mới chỉ áp dụng từ lần đặt lại kế tiếp. Giữ mốc cũ khi đổi lịch hoặc tắt. */
+    public void configureMonthlyReset(Integer day, LocalDate today) {
+        if (day != null && (day < 1 || day > 31)) {
+            throw new IllegalArgumentException("Ngày đặt lại phải từ 1 đến 31");
+        }
+        if (Objects.equals(monthlyResetDay, day)) {
+            return;
+        }
+        previousResetDate = budgetStartDate(today);
+        monthlyResetDay = day;
+        firstResetDate = nextResetDate(today);
+    }
+
+    public LocalDate nextResetDate(LocalDate today) {
+        if (monthlyResetDay == null) {
+            return null;
+        }
+        YearMonth month = YearMonth.from(today);
+        LocalDate date = resetDate(month);
+        return date.isAfter(today) ? date : resetDate(month.plusMonths(1));
+    }
+
+    public LocalDate budgetStartDate(LocalDate today) {
+        if (firstResetDate == null || today.isBefore(firstResetDate)) {
+            return previousResetDate;
+        }
+        YearMonth month = YearMonth.from(today);
+        LocalDate date = resetDate(month);
+        return date.isAfter(today) ? resetDate(month.minusMonths(1)) : date;
+    }
+
+    private LocalDate resetDate(YearMonth month) {
+        return month.atDay(Math.min(monthlyResetDay, month.lengthOfMonth()));
+    }
+
+    public static LocalDate budgetToday() {
+        return LocalDate.now(BUDGET_ZONE);
+    }
+
+    /** createdAt được lưu theo giờ hệ thống của JVM. */
+    public LocalDateTime budgetStart() {
+        LocalDate date = budgetStartDate(budgetToday());
+        return date == null ? null : date.atStartOfDay(BUDGET_ZONE)
+                .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     public List<Membership> getMemberships() {

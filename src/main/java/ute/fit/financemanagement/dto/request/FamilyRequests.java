@@ -1,5 +1,8 @@
 package ute.fit.financemanagement.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -25,6 +28,13 @@ public final class FamilyRequests {
 
     public record UpdatePermissions(
             @NotNull(message = "Thiếu danh sách quyền") List<FamilyPermission> permissions) {
+    }
+
+    public record UpdateMonthlyReset(
+            @JsonProperty(required = true)
+            @Min(value = 1, message = "Ngày đặt lại phải từ 1 đến 31")
+            @Max(value = 31, message = "Ngày đặt lại phải từ 1 đến 31")
+            Integer day) {
     }
 
     public record CreateCategory(

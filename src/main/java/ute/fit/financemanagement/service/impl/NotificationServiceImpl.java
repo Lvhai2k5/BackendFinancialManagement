@@ -48,6 +48,14 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationReadRepository readRepository;
     private final FamilyAccess access;
 
+    private static long warningId(long categoryId, LocalDateTime start) {
+        if (start == null) {
+            return WARNING_ID_OFFSET + categoryId;
+        }
+        // Mỗi kỳ có trạng thái đã đọc riêng.
+        return 3_000_000_000_000L + start.toLocalDate().toEpochDay() * WARNING_ID_OFFSET + categoryId;
+    }
+
     private record TimedNotification(NotificationResponse response, LocalDateTime createdAt) {}
 
     @Override
@@ -118,14 +126,18 @@ public class NotificationServiceImpl implements NotificationService {
                     }
                 }
             }
+            LocalDateTime start = family.budgetStart();
             for (FinancialCategory c : categories) {
-                BigDecimal spent = transactionRepository.sumAmount(List.of(c.getFinancialCategoryId()),
-                        TransactionType.EXPENSE, TransactionStatus.APPROVED);
+                List<Long> categoryId = List.of(c.getFinancialCategoryId());
+                BigDecimal spent = start == null
+                        ? transactionRepository.sumAmount(categoryId, TransactionType.EXPENSE, TransactionStatus.APPROVED)
+                        : transactionRepository.sumAmountSince(categoryId, TransactionType.EXPENSE,
+                                TransactionStatus.APPROVED, start);
                 if (c.getInitialBalance().signum() > 0 && spent.signum() > 0
                         && spent.multiply(BigDecimal.valueOf(100))
                         .compareTo(c.getInitialBalance().multiply(BigDecimal.valueOf(80))) >= 0) {
                     double percent = spent.doubleValue() * 100 / c.getInitialBalance().doubleValue();
-                    result.add(new TimedNotification(new NotificationResponse(WARNING_ID_OFFSET + c.getFinancialCategoryId(),
+                    result.add(new TimedNotification(new NotificationResponse(warningId(c.getFinancialCategoryId(), start),
                             "THRESHOLD_WARNING", "Cảnh báo hạn mức hũ",
                             "Hũ " + c.getName() + " đã đạt " + String.format(Locale.US, "%.1f", percent)
                                     + "% định mức. Hãy cân nhắc các khoản chi sắp tới.",

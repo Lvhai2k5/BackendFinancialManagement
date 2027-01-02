@@ -13,6 +13,9 @@ public interface FamilyService {
 
     OverviewResponse overview(Long familyId, Long personId);
 
+    FamilyResponses.Detail updateMonthlyReset(Long familyId, FamilyRequests.UpdateMonthlyReset request,
+                                              Long personId);
+
     FamilyResponses.Detail create(FamilyRequests.CreateFamily request, Long personId);
 
     FamilyResponses.Detail join(FamilyRequests.JoinFamily request, Long personId);

@@ -49,6 +49,13 @@ public class FamilyController {
         return familyService.overview(familyId, CurrentUser.get().personId());
     }
 
+    @PutMapping("/families/{familyId}/monthly-reset")
+    @Operation(summary = "Chọn ngày đặt lại vốn hàng tháng hoặc tắt với day = null")
+    public FamilyResponses.Detail updateMonthlyReset(
+            @PathVariable Long familyId, @Valid @RequestBody FamilyRequests.UpdateMonthlyReset request) {
+        return familyService.updateMonthlyReset(familyId, request, CurrentUser.get().personId());
+    }
+
     @PostMapping("/families")
     @Operation(summary = "Tạo gia đình")
     public ResponseEntity<FamilyResponses.Detail> create(@Valid @RequestBody FamilyRequests.CreateFamily request) {
