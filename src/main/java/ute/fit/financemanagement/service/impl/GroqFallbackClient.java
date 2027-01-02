@@ -109,6 +109,11 @@ public class GroqFallbackClient {
                     converted.put("properties", convertedProperties);
                     converted.put("required", List.copyOf(properties.keySet()));
                 }
+                case "items" -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> itemSchema = (Map<String, Object>) entry.getValue();
+                    converted.put("items", toJsonSchema(itemSchema));
+                }
                 case "required" -> { }
                 default -> converted.put(entry.getKey(), entry.getValue());
             }

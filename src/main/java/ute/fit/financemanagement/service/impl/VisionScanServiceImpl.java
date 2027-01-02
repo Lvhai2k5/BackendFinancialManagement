@@ -39,7 +39,7 @@ public class VisionScanServiceImpl implements VisionScanService {
             "properties", Map.of("items", Map.of("type", "ARRAY", "items", Map.of(
                     "type", "OBJECT",
                     "properties", Map.of(
-                            "itemName", Map.of("type", "STRING", "nullable", true),
+                            "itemName", Map.of("type", "STRING"),
                             "categoryId", Map.of("type", "INTEGER", "nullable", true)),
                     "required", List.of("itemName", "categoryId")))),
             "required", List.of("items"));
@@ -79,7 +79,9 @@ public class VisionScanServiceImpl implements VisionScanService {
                 Không lặp lại cùng một vật phẩm. Nếu không thấy vật phẩm rõ ràng, trả về items rỗng.
                 Quy tắc:
                 - itemName: tên ngắn gọn bằng tiếng Việt của từng món đồ (ví dụ "Ly cà phê", "Sữa tươi", "Áo thun").
-                  Ảnh không có đồ vật rõ ràng, quá mờ hoặc không chắc chắn thì null. Không tự bịa.
+                  Nếu không biết thương hiệu, hãy dùng tên loại vật phẩm nhìn thấy. Không tự bịa.
+                  Ví dụ ảnh có dây USB, chai khử mùi và tai nghe trong hộp thì ghi đủ ba món.
+                  Bỏ qua vật không rõ, không để itemName trống. Không bỏ qua món chỉ vì thiếu danh mục.
                 - categoryId: CHỈ chọn id trong danh sách dưới đây, hợp nghĩa nhất với món đồ. Không chắc chắn thì null.
                 Danh mục:
                 %s
