@@ -1,5 +1,6 @@
 package ute.fit.financemanagement.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -23,7 +24,7 @@ import ute.fit.financemanagement.service.GeminiClient;
 import ute.fit.financemanagement.service.VisionScanService;
 
 /**
- * Hình thức "Quét đồ vật": ảnh → tên vật phẩm. Giống Voice, service này KHÔNG tạo giao dịch; người dùng
+ * Hình thức "Quét đồ vật": ảnh → danh sách vật phẩm. Giống Voice, service này KHÔNG tạo giao dịch; người dùng
  * chỉ nhập giá ở form rồi mới gọi POST /transactions.
  */
 @Service
@@ -35,10 +36,13 @@ public class VisionScanServiceImpl implements VisionScanService {
 
     private static final Map<String, Object> SCHEMA = Map.of(
             "type", "OBJECT",
-            "properties", Map.of(
-                    "itemName", Map.of("type", "STRING", "nullable", true),
-                    "categoryId", Map.of("type", "INTEGER", "nullable", true)),
-            "required", List.of("itemName", "categoryId"));
+            "properties", Map.of("items", Map.of("type", "ARRAY", "items", Map.of(
+                    "type", "OBJECT",
+                    "properties", Map.of(
+                            "itemName", Map.of("type", "STRING", "nullable", true),
+                            "categoryId", Map.of("type", "INTEGER", "nullable", true)),
+                    "required", List.of("itemName", "categoryId")))),
+            "required", List.of("items"));
 
     private final FinancialCategoryRepository categoryRepository;
     private final FamilyAccess access;
@@ -69,9 +73,12 @@ public class VisionScanServiceImpl implements VisionScanService {
                         .map(c -> "- id=" + c.getFinancialCategoryId() + ": " + c.getName())
                         .collect(Collectors.joining("\n"));
         return """
-                Bạn nhận diện món đồ chính trong ảnh để người dùng ghi một khoản chi tiêu gia đình.
+                Hãy liệt kê tất cả vật phẩm nhìn rõ trong ảnh để người dùng ghi chi tiêu gia đình.
+                Trả về items, mỗi vật phẩm một phần tử, kể cả phụ kiện nhỏ và dây cáp.
+                Ví dụ ảnh có chuột, dây cáp và bàn phím thì trả về cả ba, không gộp thành bộ.
+                Không lặp lại cùng một vật phẩm. Nếu không thấy vật phẩm rõ ràng, trả về items rỗng.
                 Quy tắc:
-                - itemName: tên ngắn gọn bằng tiếng Việt của món đồ chính (ví dụ "Ly cà phê", "Sữa tươi", "Áo thun").
+                - itemName: tên ngắn gọn bằng tiếng Việt của từng món đồ (ví dụ "Ly cà phê", "Sữa tươi", "Áo thun").
                   Ảnh không có đồ vật rõ ràng, quá mờ hoặc không chắc chắn thì null. Không tự bịa.
                 - categoryId: CHỈ chọn id trong danh sách dưới đây, hợp nghĩa nhất với món đồ. Không chắc chắn thì null.
                 Danh mục:
@@ -87,25 +94,45 @@ public class VisionScanServiceImpl implements VisionScanService {
         } catch (RuntimeException e) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Không nhận diện được đồ vật, vui lòng nhập thủ công.");
         }
+        JsonNode items = node.path("items");
+        if (node.has("items") && !items.isArray()) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Kết quả phân tích không hợp lệ, vui lòng thử lại.");
+        }
+        List<VoiceResponses.Item> suggestions = new ArrayList<>();
+        for (JsonNode entry : items.isArray() ? items : List.of(node)) {
+            if (!entry.isObject()) {
+                continue;
+            }
+            VoiceResponses.Item item = parseItem(entry, categories);
+            if (item != null) {
+                suggestions.add(item);
+            }
+        }
+        if (suggestions.isEmpty()) {
+            throw ApiException.badRequest(
+                    "Không nhận diện được đồ vật trong ảnh, vui lòng chụp rõ hơn hoặc nhập thủ công.");
+        }
+        return VoiceResponses.Parsed.from(suggestions);
+    }
+
+    private static VoiceResponses.Item parseItem(JsonNode node, List<FinancialCategory> categories) {
         String name = node.path("itemName").isString() ? node.path("itemName").asString("").trim() : "";
         if (name.length() > MAX_NAME_LENGTH) {
             name = name.substring(0, MAX_NAME_LENGTH);
         }
         if (name.isEmpty()) {
-            throw ApiException.badRequest(
-                    "Không nhận diện được đồ vật trong ảnh, vui lòng chụp rõ hơn hoặc nhập thủ công.");
+            return null;
         }
-
         FinancialCategory category = null;
         JsonNode categoryNode = node.path("categoryId");
-        if (categoryNode.isIntegralNumber()) {
+        if (categoryNode.isIntegralNumber() && categoryNode.canConvertToLong()) {
             long id = categoryNode.asLong();
             category = categories.stream()
                     .filter(c -> c.getFinancialCategoryId() == id)
                     .findFirst()
                     .orElse(null);
         }
-        return new VoiceResponses.Parsed(
+        return new VoiceResponses.Item(
                 TransactionType.EXPENSE,
                 null,
                 name,

@@ -75,6 +75,27 @@ class VoiceParseServiceImplTest {
     }
 
     @Test
+    void multipleItems_keepAmountsTypesAndCategoriesIndependent() {
+        geminiReturns("""
+                {"items": [
+                    {"content":"Cà phê","amount":25000,"categoryId":10,"transactionType":"EXPENSE"},
+                    {"content":"Lương","amount":5000000,"categoryId":999,"transactionType":"INCOME"},
+                    {"content":"Dây cáp","amount":null,"categoryId":null,"transactionType":"EXPENSE"}
+                ]}
+                """);
+
+        VoiceResponses.Parsed result = service.parse(REQUEST, PERSON_ID);
+        assertThat(result.items()).extracting(VoiceResponses.Item::content)
+                .containsExactly("Cà phê", "Lương", "Dây cáp");
+        assertThat(result.amount()).isEqualByComparingTo("25000");
+        assertThat(result.items().getFirst().financialCategoryId()).isEqualTo(10L);
+        assertThat(result.items().get(1).transactionType()).isEqualTo(TransactionType.INCOME);
+        assertThat(result.items().get(1).amount()).isEqualByComparingTo("5000000");
+        assertThat(result.items().get(1).financialCategoryId()).isNull();
+        assertThat(result.items().get(2).amount()).isNull();
+    }
+
+    @Test
     void parse_fullSentence_returnsPrefilledSuggestion() {
         geminiReturns("{\"transactionType\":\"EXPENSE\",\"amount\":50000,\"content\":\"Cà phê\",\"categoryId\":10}");
 

@@ -3,6 +3,7 @@ package ute.fit.financemanagement.service.impl;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,12 +40,15 @@ public class VoiceParseServiceImpl implements VoiceParseService {
 
     private static final Map<String, Object> SCHEMA = Map.of(
             "type", "OBJECT",
-            "properties", Map.of(
-                    "transactionType", Map.of("type", "STRING", "enum", List.of("EXPENSE", "INCOME")),
-                    "amount", Map.of("type", "NUMBER", "nullable", true),
-                    "content", Map.of("type", "STRING", "nullable", true),
-                    "categoryId", Map.of("type", "INTEGER", "nullable", true)),
-            "required", List.of("transactionType", "amount", "content", "categoryId"));
+            "properties", Map.of("items", Map.of("type", "ARRAY", "items", Map.of(
+                    "type", "OBJECT",
+                    "properties", Map.of(
+                            "transactionType", Map.of("type", "STRING", "enum", List.of("EXPENSE", "INCOME")),
+                            "amount", Map.of("type", "NUMBER", "nullable", true),
+                            "content", Map.of("type", "STRING", "nullable", true),
+                            "categoryId", Map.of("type", "INTEGER", "nullable", true)),
+                    "required", List.of("transactionType", "amount", "content", "categoryId")))),
+            "required", List.of("items"));
 
     private final FinancialCategoryRepository categoryRepository;
     private final FamilyAccess access;
@@ -74,7 +78,12 @@ public class VoiceParseServiceImpl implements VoiceParseService {
                         .map(c -> "- id=" + c.getFinancialCategoryId() + ": " + c.getName())
                         .collect(Collectors.joining("\n"));
         return """
-                Bạn trích xuất một giao dịch thu/chi từ câu nói tiếng Việt về chi tiêu gia đình.
+                Trích xuất tất cả khoản thu/chi từ câu nói tiếng Việt về chi tiêu gia đình.
+                Trả về items theo thứ tự được nói, mỗi khoản riêng một phần tử.
+                Ví dụ "mua chuột 200k và dây 50k" → Chuột 200000, Dây 50000.
+                Nếu chỉ có một tổng tiền chung, giữ tất cả tên món trong content của một khoản.
+                Ví dụ "chuột và dây tổng 250k" → Chuột và dây 250000. Không chia hoặc lặp tổng tiền.
+                Nếu liệt kê nhiều món mà không nói giá, trả về từng món với amount null.
                 Hôm nay là %s.
                 Quy tắc:
                 - transactionType: EXPENSE nếu là chi/mua/trả/đóng/đổ; INCOME nếu là thu/nhận/lương/thưởng/bán. Mặc định EXPENSE.
@@ -94,6 +103,23 @@ public class VoiceParseServiceImpl implements VoiceParseService {
         } catch (RuntimeException e) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Không phân tích được câu nói, vui lòng nhập thủ công.");
         }
+        JsonNode items = node.path("items");
+        if (node.has("items") && !items.isArray()) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Kết quả phân tích không hợp lệ, vui lòng thử lại.");
+        }
+        List<VoiceResponses.Item> suggestions = new ArrayList<>();
+        for (JsonNode entry : items.isArray() ? items : List.of(node)) {
+            if (entry.isObject()) {
+                suggestions.add(parseItem(entry, categories));
+            }
+        }
+        if (suggestions.isEmpty()) {
+            throw ApiException.badRequest("Không tìm thấy giao dịch trong câu nói, vui lòng thử lại hoặc nhập thủ công.");
+        }
+        return VoiceResponses.Parsed.from(suggestions);
+    }
+
+    private static VoiceResponses.Item parseItem(JsonNode node, List<FinancialCategory> categories) {
         TransactionType type = "INCOME".equals(node.path("transactionType").asString(""))
                 ? TransactionType.INCOME
                 : TransactionType.EXPENSE;
@@ -111,14 +137,14 @@ public class VoiceParseServiceImpl implements VoiceParseService {
 
         FinancialCategory category = null;
         JsonNode categoryNode = node.path("categoryId");
-        if (categoryNode.isIntegralNumber()) {
+        if (categoryNode.isIntegralNumber() && categoryNode.canConvertToLong()) {
             long id = categoryNode.asLong();
             category = categories.stream()
                     .filter(c -> c.getFinancialCategoryId() == id)
                     .findFirst()
                     .orElse(null);
         }
-        return new VoiceResponses.Parsed(
+        return new VoiceResponses.Item(
                 type,
                 amount,
                 content.isEmpty() ? null : content,
