@@ -108,6 +108,24 @@ public class Family {
     /** createdAt được lưu theo giờ hệ thống của JVM. */
     public LocalDateTime budgetStart() {
         LocalDate date = budgetStartDate(budgetToday());
+        return systemMidnight(date);
+    }
+
+    public record BudgetPeriod(LocalDateTime start, LocalDateTime end) {}
+
+    public BudgetPeriod pastBudgetPeriod(LocalDateTime occurredAt) {
+        LocalDate date = occurredAt.atZone(ZoneId.systemDefault())
+                .withZoneSameInstant(BUDGET_ZONE).toLocalDate();
+        if (firstResetDate != null && !date.isBefore(firstResetDate)) {
+            return new BudgetPeriod(systemMidnight(budgetStartDate(date)), systemMidnight(nextResetDate(date)));
+        }
+        if (previousResetDate != null && date.isBefore(previousResetDate)) {
+            return new BudgetPeriod(null, systemMidnight(previousResetDate));
+        }
+        return new BudgetPeriod(systemMidnight(previousResetDate), systemMidnight(firstResetDate));
+    }
+
+    private static LocalDateTime systemMidnight(LocalDate date) {
         return date == null ? null : date.atStartOfDay(BUDGET_ZONE)
                 .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
