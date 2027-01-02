@@ -7,6 +7,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,6 +101,58 @@ class FamilyOverviewTest {
         });
         assertThat(result.recentTransactions()).hasSize(1);
         assertThat(result.recentTransactions().getFirst().categoryName()).isEqualTo("Giáo dục");
+    }
+
+    @Test
+    void monthlyResetUsesVietnamMidnightAndClampsShortMonths() {
+        Family family = Family.create("Nhà A", 1L);
+        family.configureMonthlyReset(31, LocalDate.of(2027, 1, 31));
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 2, 27))).isNull();
+        assertThat(family.nextResetDate(LocalDate.of(2027, 2, 27))).isEqualTo("2027-02-28");
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 2, 28))).isEqualTo("2027-02-28");
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 3, 30))).isEqualTo("2027-02-28");
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 3, 31))).isEqualTo("2027-03-31");
+        assertThat(family.budgetStartDate(LocalDate.of(2028, 2, 29))).isEqualTo("2028-02-29");
+        family.configureMonthlyReset(1, Family.budgetToday().minusYears(2));
+        LocalDateTime expected = Family.budgetToday().withDayOfMonth(1)
+                .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+        assertThat(family.budgetStart()).isEqualTo(expected);
+    }
+
+    @Test
+    void changingOrDisablingSchedulePreservesLastReset() {
+        Family family = Family.create("Nhà A", 1L);
+        family.configureMonthlyReset(5, LocalDate.of(2027, 1, 1));
+        family.configureMonthlyReset(20, LocalDate.of(2027, 2, 10));
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 2, 19))).isEqualTo("2027-02-05");
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 2, 20))).isEqualTo("2027-02-20");
+        family.configureMonthlyReset(null, LocalDate.of(2027, 2, 21));
+        assertThat(family.nextResetDate(LocalDate.of(2027, 3, 1))).isNull();
+        assertThat(family.budgetStartDate(LocalDate.of(2027, 4, 1))).isEqualTo("2027-02-20");
+    }
+
+    @Test
+    void overviewAfterResetUsesOnlyCurrentApprovedTransactions() {
+        Family family = mock(Family.class);
+        Membership member = mock(Membership.class);
+        FinancialCategory category = mock(FinancialCategory.class);
+        var start = LocalDateTime.of(2027, 1, 4, 17, 0);
+        when(access.requireFamily(7L)).thenReturn(family);
+        when(access.requireMember(family, 3L)).thenReturn(member);
+        when(access.canRead(member)).thenReturn(true);
+        when(family.budgetStart()).thenReturn(start);
+        when(categoryRepository.findByFamilyIdOrderByFinancialCategoryId(7L)).thenReturn(List.of(category));
+        when(category.getFinancialCategoryId()).thenReturn(11L);
+        when(category.getInitialBalance()).thenReturn(new BigDecimal("5000000"));
+        when(category.getCategoryStatus()).thenReturn(CategoryStatus.ACTIVE);
+        when(transactionRepository.sumAmountSince(List.of(11L), TransactionType.INCOME,
+                TransactionStatus.APPROVED, start)).thenReturn(BigDecimal.ZERO);
+        when(transactionRepository.sumAmountSince(List.of(11L), TransactionType.EXPENSE,
+                TransactionStatus.APPROVED, start)).thenReturn(new BigDecimal("200000"));
+        var result = service.overview(7L, 3L);
+        assertThat(result.balance()).isEqualByComparingTo("4800000");
+        assertThat(result.categories().getFirst().usagePercent()).isEqualByComparingTo("4.00");
     }
 
     @Test
